@@ -1,0 +1,61 @@
+Site,Type,Year,Total Articles,Cybercrime Articles,AI Articles,Cybercrime + AI Articles
+CSO Online,Security,2020,687,115,6,0
+CSO Online,Security,2021,793,190,7,1
+CSO Online,Security,2022,1203,269,16,3
+CSO Online,Security,2023,1213,325,129,24
+CSO Online,Security,2024,1114,320,122,15
+CSO Online,Security,2025,1293,400,226,37
+CyberScoop,Security,2020,891,431,1,0
+CyberScoop,Security,2021,773,480,9,2
+CyberScoop,Security,2022,593,264,4,1
+CyberScoop,Security,2023,451,198,40,5
+CyberScoop,Security,2024,588,223,50,5
+CyberScoop,Security,2025,731,229,88,15
+DataBreaches.net,Security,2020,2050,1403,3,1
+DataBreaches.net,Security,2021,2460,1762,2,1
+DataBreaches.net,Security,2022,1923,1365,3,2
+DataBreaches.net,Security,2023,1777,1214,14,7
+DataBreaches.net,Security,2024,1030,700,12,6
+DataBreaches.net,Security,2025,1205,824,18,6
+HIPAA Journal,Healthcare security,2020,464,252,1,0
+HIPAA Journal,Healthcare security,2021,496,324,0,0
+HIPAA Journal,Healthcare security,2022,497,295,0,0
+HIPAA Journal,Healthcare security,2023,744,384,11,5
+HIPAA Journal,Healthcare security,2024,817,399,4,0
+HIPAA Journal,Healthcare security,2025,918,466,6,1
+HackRead,Security,2020,734,428,5,2
+HackRead,Security,2021,602,326,8,1
+HackRead,Security,2022,460,259,13,4
+HackRead,Security,2023,880,465,55,19
+HackRead,Security,2024,1048,508,81,18
+HackRead,Security,2025,1265,690,155,52
+IT Security Guru,Security,2020,1244,660,7,1
+IT Security Guru,Security,2021,558,220,4,0
+IT Security Guru,Security,2022,681,287,5,1
+IT Security Guru,Security,2023,406,74,23,0
+IT Security Guru,Security,2024,457,55,45,4
+IT Security Guru,Security,2025,334,52,50,4
+Security Affairs,Security,2020,1660,868,4,0
+Security Affairs,Security,2021,1582,838,4,0
+Security Affairs,Security,2022,1513,833,5,3
+Security Affairs,Security,2023,1422,811,27,8
+Security Affairs,Security,2024,1304,762,26,8
+Security Affairs,Security,2025,1343,862,49,16
+SecurityWeek,Security,2020,2399,876,13,0
+SecurityWeek,Security,2021,2377,950,14,2
+SecurityWeek,Security,2022,2290,937,14,3
+SecurityWeek,Security,2023,2199,956,122,16
+SecurityWeek,Security,2024,2337,1078,203,24
+SecurityWeek,Security,2025,2142,1070,235,46
+SiliconANGLE,General tech,2020,3861,301,274,5
+SiliconANGLE,General tech,2021,3947,298,302,3
+SiliconANGLE,General tech,2022,4050,289,320,5
+SiliconANGLE,General tech,2023,4839,361,1518,25
+SiliconANGLE,General tech,2024,4677,214,2231,30
+SiliconANGLE,General tech,2025,4625,170,2623,46
+TechCrunch,General tech,2020,11369,183,367,2
+TechCrunch,General tech,2021,11522,211,359,5
+TechCrunch,General tech,2022,12004,311,465,5
+TechCrunch,General tech,2023,10606,389,1576,17
+TechCrunch,General tech,2024,8115,344,1890,18
+TechCrunch,General tech,2025,7103,382,2223,14

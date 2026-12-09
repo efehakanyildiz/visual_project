@@ -1,206 +1,210 @@
 """
 comparison.py
 -------------
-The core idea of the project: put THREE sources on the same time axis and
-compare them (Pandas + NumPy + Regex).
+The analysis core of the project (Pandas + NumPy).
 
-  Source 1  Kaggle "Cyber Security Attacks" dataset (synthetic, extended to 2025)
-  Source 2  Official FBI IC3 statistics (complaints + losses per year)
-  Source 3  News scraped from the web with BeautifulSoup
-              a) The Hacker News headlines  -> attack-type share in the news
-              b) Wikipedia "List of data breaches" -> news-reported breaches per year
+Four sources on the same time axis:
+  1) HHS Breach Portal   - real U.S. healthcare data breaches (main dataset)
+  2) FBI IC3             - official internet-crime complaints and losses
+  3) 10 news websites    - cybercrime / AI headlines per year (scraper.py)
+  4) McKinsey survey     - % of organisations using AI
+
+Main questions
+  Q1  Did cybercrime news grow between 2020 and 2025 on the 10 sites?
+  Q2  Does the news trend match real attacks (HHS) and official statistics (IC3)?
+  Q3  How is the growth of cybercrime connected with the spread of AI?
 """
 
 import os
-import re
 import numpy as np
 import pandas as pd
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 OFFICIAL_FILE = os.path.join(BASE_DIR, "data", "official_ic3_stats.csv")
-HEADLINES_FILE = os.path.join(BASE_DIR, "data", "news_headlines.csv")
-WIKI_FILE = os.path.join(BASE_DIR, "data", "news_wiki_breaches.csv")
+AI_FILE = os.path.join(BASE_DIR, "data", "ai_adoption.csv")
+NEWS_COUNTS_FILE = os.path.join(BASE_DIR, "data", "news_site_counts.csv")
+NEWS_TITLES_FILE = os.path.join(BASE_DIR, "data", "news_titles.csv")
 
-YEARS = list(range(2020, 2026))          # years covered by all three sources
-ATTACK_TYPES = ["Malware", "DDoS", "Intrusion"]
-
-# ---------------------------------------------------------------- Regex rules
-# A headline is put into the FIRST category whose pattern matches.
-HEADLINE_RULES = [
-    ("DDoS", re.compile(r"\bddos\b|denial[- ]of[- ]service|\bdos\b|botnet", re.I)),
-    ("Malware", re.compile(r"malware|ransomware|trojan|spyware|rootkit|backdoor|stealer|"
-                           r"\brat\b|loader|worm|virus|crypto-?min|miner|cryptojack", re.I)),
-    ("Intrusion", re.compile(r"hack|breach|exploit|zero-day|0-day|vulnerab|flaw|\bbugs?\b|\brce\b|"
-                             r"phishing|attack|\bapt\b|espionage|credential|brute|leak|"
-                             r"compromis|hijack|injection|takeover|spoof", re.I)),
-]
-
-BREACH_RULES = [
-    ("Malware", re.compile(r"ransomware|malware|trojan|javascript", re.I)),
-    ("Hacking / Intrusion", re.compile(r"hack|cyber|credential|brute|phish|social engineering|"
-                                       r"unauthori[sz]ed|zero-day|vulnerab|stuffing|compromis|"
-                                       r"scraping|attack|alphv|lulzsec", re.I)),
-    ("Poor security / Accidental", re.compile(r"poor security|misconfig|unsecured|unprotected|"
-                                              r"accident|expos|publish|leak|\bapi\b|bucket|"
-                                              r"aws|improper|deficiency|upload", re.I)),
-    ("Lost device / Insider", re.compile(r"lost|stolen|inside|internal|theft|rogue|disc|tape|"
-                                         r"whistle|selling|misuse", re.I)),
-]
+YEARS = list(range(2020, 2026))          # period covered by ALL sources
+LONG_YEARS = list(range(2010, 2026))     # long view (HHS + IC3)
 
 
-def classify(text, rules, default):
-    for name, pattern in rules:
-        if pattern.search(str(text)):
-            return name
-    return default
+def pearson(x, y):
+    x, y = np.asarray(x, dtype=float), np.asarray(y, dtype=float)
+    ok = ~(np.isnan(x) | np.isnan(y))
+    if ok.sum() < 3:
+        return np.nan
+    return float(np.corrcoef(x[ok], y[ok])[0, 1])
 
 
-# ---------------------------------------------------------------- loading
-def load_official():
-    return pd.read_csv(OFFICIAL_FILE)
+def cagr(first, last, years):
+    if first <= 0 or years <= 0:
+        return 0.0
+    return ((last / first) ** (1 / years) - 1) * 100
 
 
-def load_headlines():
-    df = pd.read_csv(HEADLINES_FILE)
-    df["Category"] = df["Headline"].apply(lambda t: classify(t, HEADLINE_RULES, "Other"))
-    return df
-
-
-def load_wiki():
-    df = pd.read_csv(WIKI_FILE).fillna("")
-    df["Category"] = df["Method"].apply(lambda t: classify(t, BREACH_RULES, "Unknown"))
-    return df
+def min_max(series):
+    """Scale a series to 0-100: 0 = its lowest year, 100 = its highest year.
+    Used only to compare the SHAPE (timing of rises and falls) of series that
+    have very different units; it hides how big each change was."""
+    s = series.astype(float)
+    return (s - s.min()) / (s.max() - s.min()) * 100
 
 
 class Comparison:
-    """Builds the yearly comparison table and the findings."""
-
-    def __init__(self, attacks_df):
-        self.attacks = attacks_df            # full dataset from DataManager
+    def __init__(self, data_manager):
+        self.dm = data_manager
         self.reload()
 
     def reload(self):
-        self.official = load_official()
-        self.headlines = load_headlines()
-        self.wiki = load_wiki()
+        self.official = pd.read_csv(OFFICIAL_FILE)
+        self.ai = pd.read_csv(AI_FILE)
+        self.news = pd.read_csv(NEWS_COUNTS_FILE)
+        self.news["Cybercrime Share %"] = (self.news["Cybercrime Articles"] /
+                                           self.news["Total Articles"] * 100).round(2)
+        self.titles = pd.read_csv(NEWS_TITLES_FILE) if os.path.exists(NEWS_TITLES_FILE) else None
         self.table = self.yearly_table()
 
     # ------------------------------------------------------------ tables
+    def news_by_year(self):
+        """Sum over the 10 sites per year."""
+        g = self.news.groupby("Year")[["Total Articles", "Cybercrime Articles", "AI Articles",
+                                       "Cybercrime + AI Articles"]].sum()
+        g["Cybercrime Share %"] = (g["Cybercrime Articles"] / g["Total Articles"] * 100).round(1)
+        g["AI in Cyber News %"] = (g["Cybercrime + AI Articles"] / g["Cybercrime Articles"] * 100).round(1)
+        return g
+
+    def site_pivot(self, value="Cybercrime Articles"):
+        """Sites x years table."""
+        return self.news.pivot_table(index="Site", columns="Year", values=value, aggfunc="sum")
+
+    def site_growth(self):
+        """Cybercrime articles 2020 vs 2025 for every site."""
+        p = self.site_pivot()
+        out = pd.DataFrame({"2020": p[2020], "2025": p[2025]})
+        out["Change %"] = ((out["2025"] / out["2020"] - 1) * 100).round(1)
+        out["Trend slope / year"] = [np.polyfit(YEARS, p.loc[s, YEARS].to_numpy(float), 1)[0].round(1)
+                                     for s in p.index]
+        share = self.site_pivot("Cybercrime Share %")
+        out["Share 2020 %"] = share[2020].round(1)
+        out["Share 2025 %"] = share[2025].round(1)
+        out["Share change (pts)"] = (share[2025] - share[2020]).round(1)
+        types = self.news.drop_duplicates("Site").set_index("Site")["Type"]
+        out["Type"] = types
+        return out.sort_values("Change %", ascending=False)
+
     def yearly_table(self):
-        years = pd.Index(YEARS, name="Year")
-        attacks = self.attacks[self.attacks["Year"].isin(YEARS)]
+        t = pd.DataFrame(index=pd.Index(LONG_YEARS, name="Year"))
+        hhs = self.dm.yearly()
+        t["HHS Hacking Breaches"] = hhs["Cyber_Breaches"]
+        t["HHS Hacking Share %"] = hhs["Cyber_Share_%"]
+        t["HHS People Affected (M)"] = (hhs["Individuals_Affected"] / 1e6).round(1)
+        off = self.official.set_index("Year")
+        t["IC3 Complaints"] = off["IC3 Complaints"]
+        t["IC3 Losses (B$)"] = off["IC3 Losses (Billion USD)"]
+        ai = self.ai.set_index("Year")
+        t["AI Adoption %"] = ai["AI Adoption (% of organizations)"]
+        t["GenAI Adoption %"] = ai["GenAI Adoption (% of organizations)"]
+        news = self.news_by_year()
+        t["News Cybercrime Articles"] = news["Cybercrime Articles"]
+        t["News Cybercrime Share %"] = news["Cybercrime Share %"]
+        t["AI in Cyber News %"] = news["AI in Cyber News %"]
+        return t
 
-        table = pd.DataFrame(index=years)
-        table["Dataset Attacks"] = attacks.groupby("Year").size()
-        official = self.official.set_index("Year")
-        table["IC3 Complaints"] = official["IC3 Complaints"]
-        table["IC3 Losses (B$)"] = official["IC3 Losses (Billion USD)"]
-        table["News Breaches (Wikipedia)"] = self.wiki.groupby("Year").size()
-        table["Headlines Scraped"] = self.headlines.groupby("Year").size()
+    def percent_table(self):
+        """The series that are real percentages (shown without rescaling)."""
+        cols = ["AI Adoption %", "GenAI Adoption %", "HHS Hacking Share %",
+                "News Cybercrime Share %", "AI in Cyber News %"]
+        return self.table.loc[YEARS, cols]
 
-        # share of each attack type (percent) in the dataset and in the news
-        dataset_share = pd.crosstab(attacks["Year"], attacks["Attack Type"], normalize="index") * 100
-        news = self.headlines[self.headlines["Category"].isin(ATTACK_TYPES)]
-        news_share = pd.crosstab(news["Year"], news["Category"], normalize="index") * 100
-        for attack in ATTACK_TYPES:
-            table[f"Dataset {attack} %"] = dataset_share.get(attack)
-            table[f"News {attack} %"] = news_share.get(attack)
-        return table.fillna(0).round(2)
+    def scaled_table(self):
+        """Every series scaled to 0-100 over 2020-2025 (shape comparison)."""
+        cols = ["AI Adoption %", "AI in Cyber News %", "News Cybercrime Share %",
+                "HHS Hacking Breaches", "IC3 Complaints", "IC3 Losses (B$)"]
+        return self.table.loc[YEARS, cols].apply(min_max).round(1)
 
-    def index_table(self, base_year=2020):
-        """Every series divided by its base-year value x 100 (makes units comparable)."""
-        cols = ["Dataset Attacks", "IC3 Complaints", "IC3 Losses (B$)", "News Breaches (Wikipedia)"]
-        data = self.table[cols].astype(float)
-        return (data / data.loc[base_year] * 100).round(1)
+    def growth_table(self, base_year=2020):
+        """Count series as growth index (base year = 100)."""
+        cols = ["News Cybercrime Articles", "HHS Hacking Breaches", "IC3 Complaints", "IC3 Losses (B$)"]
+        data = self.table.loc[YEARS, cols].astype(float)
+        return (data / data.loc[base_year] * 100).round(0)
 
-    def correlations(self):
-        """Pearson correlation between the yearly series (NumPy corrcoef)."""
-        cols = ["Dataset Attacks", "IC3 Complaints", "IC3 Losses (B$)", "News Breaches (Wikipedia)"]
-        matrix = np.corrcoef(self.table[cols].to_numpy(dtype=float).T)
-        return pd.DataFrame(matrix, index=cols, columns=cols).round(2)
+    # ------------------------------------------------------ correlations
+    def correlation_matrix(self):
+        cols = ["AI Adoption %", "AI in Cyber News %", "News Cybercrime Share %",
+                "HHS Hacking Breaches", "IC3 Complaints", "IC3 Losses (B$)"]
+        return self.table.loc[YEARS, cols].astype(float).corr().round(2)
 
-    def share_comparison(self, year=None):
-        """Attack-type share (%) in the dataset vs. in the news, for one year or 2020-2025."""
-        attacks = self.attacks[self.attacks["Year"].isin(YEARS)]
-        news = self.headlines[self.headlines["Category"].isin(ATTACK_TYPES)]
-        if year is not None:
-            attacks = attacks[attacks["Year"] == year]
-            news = news[news["Year"] == year]
-        result = pd.DataFrame({
-            "Dataset %": attacks["Attack Type"].value_counts(normalize=True) * 100,
-            "News %": news["Category"].value_counts(normalize=True) * 100,
-        }).reindex(ATTACK_TYPES).fillna(0)
-        return result.round(1)
+    def ai_correlations(self):
+        """AI adoption vs each series, on levels and on year-over-year changes (2020-2025)."""
+        t = self.table.loc[YEARS]
+        ai = t["AI Adoption %"].to_numpy(float)
+        rows = []
+        for col in ["News Cybercrime Share %", "AI in Cyber News %", "HHS Hacking Breaches",
+                    "IC3 Complaints", "IC3 Losses (B$)"]:
+            y = t[col].to_numpy(float)
+            rows.append({"Series": col, "r (levels)": round(pearson(ai, y), 2),
+                         "r (yearly changes)": round(pearson(np.diff(ai), np.diff(y)), 2)})
+        return pd.DataFrame(rows).set_index("Series")
 
-    @staticmethod
-    def growth(series):
-        """Compound annual growth rate (CAGR) in percent, first to last value."""
-        first, last = float(series.iloc[0]), float(series.iloc[-1])
-        n = len(series) - 1
-        if first <= 0 or n <= 0:
-            return 0.0
-        return ((last / first) ** (1 / n) - 1) * 100
-
-    def _breach_share(self, start, end, category):
-        """Percent of Wikipedia breaches in [start, end] that belong to a category."""
-        part = self.wiki[(self.wiki["Year"] >= start) & (self.wiki["Year"] <= end)]
-        return (part["Category"] == category).mean() * 100 if len(part) else 0.0
-
-    # ------------------------------------------------------------ findings
+    # ---------------------------------------------------------- findings
     def findings(self):
-        """Plain-English conclusions generated from the numbers."""
-        t = self.table
-        idx = self.index_table()
-        corr = self.correlations()
-        share = self.share_comparison()
-        cv = np.std(t["Dataset Attacks"]) / np.mean(t["Dataset Attacks"]) * 100
+        t, news, growth = self.table, self.news_by_year(), self.site_growth()
+        corr = self.correlation_matrix()
+        aic = self.ai_correlations()
         first, last = YEARS[0], YEARS[-1]
+        count_change = (news.loc[last, "Cybercrime Articles"] / news.loc[first, "Cybercrime Articles"] - 1) * 100
+        total_change = (news.loc[last, "Total Articles"] / news.loc[first, "Total Articles"] - 1) * 100
+        share_first, share_last = news.loc[first, "Cybercrime Share %"], news.loc[last, "Cybercrime Share %"]
+        up_count = int((growth["Change %"] > 0).sum())
+        up_share = int((growth["Share change (pts)"] > 0).sum())
+        ai_first, ai_last = news.loc[first, "AI in Cyber News %"], news.loc[last, "AI in Cyber News %"]
+        r_ns = corr.loc["News Cybercrime Share %"]
 
         lines = [
-            f"PERIOD: {first}-{last} (years covered by all three sources)",
+            "Q1) DID CYBERCRIME NEWS GROW 2020 -> 2025? (10 news sites)",
+            f"   - Cybercrime articles (all sites): {news.loc[first, 'Cybercrime Articles']:,} -> "
+            f"{news.loc[last, 'Cybercrime Articles']:,} ({count_change:+.0f}%)",
+            f"   - But ALL articles of the 10 sites: {news.loc[first, 'Total Articles']:,} -> "
+            f"{news.loc[last, 'Total Articles']:,} ({total_change:+.0f}%)",
+            f"   - Cybercrime share of all news: {share_first:.1f}% -> {share_last:.1f}% "
+            f"({share_last - share_first:+.1f} points)",
+            f"   - Sites with more cybercrime articles: {up_count}/10;  with a higher cybercrime share: {up_share}/10",
+            f"   - Biggest growth: {growth.index[0]} ({growth['Change %'].iloc[0]:+.0f}%),"
+            f"  biggest fall: {growth.index[-1]} ({growth['Change %'].iloc[-1]:+.0f}%)",
+            "   -> " + ("Sites publish fewer articles overall, but a LARGER part of them is about cybercrime."
+                     if share_last > share_first and total_change < 0 else
+                     "Cybercrime coverage grew." if share_last > share_first else
+                     "Cybercrime coverage did not grow."),
             "",
-            "1) VOLUME TREND",
-            f"   - Official FBI IC3 complaints: {t.loc[first, 'IC3 Complaints']:,.0f} -> "
-            f"{t.loc[last, 'IC3 Complaints']:,.0f}  (index {idx.loc[last, 'IC3 Complaints']:.0f}, "
-            f"CAGR {self.growth(t['IC3 Complaints']):.1f}%/year)",
-            f"   - Official losses: ${t.loc[first, 'IC3 Losses (B$)']:.1f}B -> "
-            f"${t.loc[last, 'IC3 Losses (B$)']:.1f}B  (x{t.loc[last, 'IC3 Losses (B$)'] / t.loc[first, 'IC3 Losses (B$)']:.1f}, "
-            f"CAGR {self.growth(t['IC3 Losses (B$)']):.1f}%/year)",
-            f"   - Dataset attacks per year stay almost flat "
-            f"(coefficient of variation {cv:.1f}%): the synthetic data does NOT show the real growth.",
+            "Q2) DOES THE NEWS MATCH REAL ATTACKS? (Pearson r, 2020-2025, news = share %)",
+            f"   - News cybercrime share vs HHS hacking breaches: r = {r_ns['HHS Hacking Breaches']:+.2f}",
+            f"   - News cybercrime share vs IC3 complaints:       r = {r_ns['IC3 Complaints']:+.2f}",
+            f"   - News cybercrime share vs IC3 losses:           r = {r_ns['IC3 Losses (B$)']:+.2f}",
+            f"   - Real attacks: HHS hacking {t.loc[first, 'HHS Hacking Breaches']:.0f} -> {t.loc[last, 'HHS Hacking Breaches']:.0f},"
+            f"  IC3 losses ${t.loc[first, 'IC3 Losses (B$)']:.1f}B -> ${t.loc[last, 'IC3 Losses (B$)']:.1f}B",
             "",
-            "2) CORRELATION WITH OFFICIAL DATA (Pearson r, yearly)",
-            f"   - Dataset vs IC3 complaints : r = {corr.loc['Dataset Attacks', 'IC3 Complaints']:+.2f}",
-            f"   - Dataset vs IC3 losses     : r = {corr.loc['Dataset Attacks', 'IC3 Losses (B$)']:+.2f}",
-            f"   - News breaches vs IC3 compl.: r = {corr.loc['News Breaches (Wikipedia)', 'IC3 Complaints']:+.2f}",
-            f"   - IC3 complaints vs losses  : r = {corr.loc['IC3 Complaints', 'IC3 Losses (B$)']:+.2f}",
-            "",
-            "3) ATTACK-TYPE MIX: DATASET vs NEWS (2020-2025)",
+            "Q3) CYBERCRIME AND AI",
+            f"   - AI adoption (McKinsey): {t.loc[first, 'AI Adoption %']:.0f}% -> {t.loc[last, 'AI Adoption %']:.0f}%",
+            f"   - Cybercrime articles that also mention AI: {ai_first:.1f}% -> {ai_last:.1f}% "
+            f"(x{ai_last / max(ai_first, 0.1):.0f})",
+            "   - Pearson r with AI adoption:          levels   yearly changes",
         ]
-        for attack in ATTACK_TYPES:
-            d, n = share.loc[attack, "Dataset %"], share.loc[attack, "News %"]
-            lines.append(f"   - {attack:<9}: dataset {d:5.1f}%   news {n:5.1f}%   difference {n - d:+5.1f} pts")
-        top_news = share["News %"].idxmax()
+        for series, row in aic.iterrows():
+            lines.append(f"       {series:<28} {row['r (levels)']:+.2f}     {row['r (yearly changes)']:+.2f}")
+        mean_level, mean_change = aic["r (levels)"].mean(), aic["r (yearly changes)"].mean()
         lines += [
-            f"   - The news is dominated by {top_news}; the dataset splits the three types ~33% each.",
-            f"   - DDoS is {share.loc['DDoS', 'Dataset %'] / max(share.loc['DDoS', 'News %'], 0.1):.0f}x more "
-            f"common in the dataset than in the news.",
             "",
-            "4) HOW BREACHES HAPPEN (Wikipedia, long term)",
-            f"   - 2004-2010: hacking {self._breach_share(2004, 2010, 'Hacking / Intrusion'):.0f}% , "
-            f"lost device / insider {self._breach_share(2004, 2010, 'Lost device / Insider'):.0f}%",
-            f"   - 2011-2025: hacking {self._breach_share(2011, 2025, 'Hacking / Intrusion'):.0f}% , "
-            f"lost device / insider {self._breach_share(2011, 2025, 'Lost device / Insider'):.0f}%",
-            "   - Breaches moved from physical loss (laptops, tapes) to remote hacking.",
+            "INTERPRETATION",
+            f"   - The strongest link is INSIDE the news: AI appears in {ai_last / max(ai_first, 0.1):.0f}x more",
+            "     cybercrime stories than in 2020 (deepfakes, AI phishing, attacks on AI tools).",
+            f"   - Average r with AI: {mean_level:+.2f} on levels, {mean_change:+.2f} on yearly changes.",
+            "     High r on levels mostly means that both series grow over time; after",
+            "     removing that shared trend the link is much weaker.",
+            "   -> AI and cybercrime grow TOGETHER, but the data does not prove that",
+            "      AI CAUSES cybercrime.",
             "",
-            "CONCLUSION",
-            "   Real-world cybercrime (official statistics) grew strongly after 2020, especially in",
-            "   financial losses, while the synthetic dataset keeps a constant volume and an equal",
-            "   attack-type mix. News coverage confirms the real picture: malware and intrusion",
-            "   stories dominate and DDoS is rare. The dataset is useful for practising analysis",
-            "   and building tools, but it should not be used to estimate real attack trends.",
-            "",
-            "NOTE: headline counts are a sample (~25 articles per quarter); Wikipedia lists only",
-            "notable breaches, so recent years may still be incomplete.",
+            "LIMITS: 6 yearly points; headline keyword rules can miss or over-count",
+            "articles; HHS covers only U.S. healthcare; McKinsey changed its AI definition.",
         ]
         return "\n".join(lines)

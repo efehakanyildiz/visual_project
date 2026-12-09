@@ -1,127 +1,135 @@
 """
 scraper.py
 ----------
-Web Scraping with requests + BeautifulSoup (and Regex).
+Web scraping of 10 news websites (requests + BeautifulSoup + Regex).
 
-Two public web sources are scraped:
+Question: did the number of CYBERCRIME news articles grow between 2020 and 2025?
 
-1) The Hacker News (thehackernews.com) - cybersecurity news headlines.
-   For every quarter of 2020-2025 we open the news index page that lists the
-   articles published before the end of that quarter and read the headline
-   and the date of each article.  -> data/news_headlines.csv
+All 10 sites run on WordPress. WordPress publishes the list of articles of a
+site at the public address  https://<site>/wp-json/wp/v2/posts  - we ask it
+for all articles of one year, 100 per page, and read every headline.
+The headlines arrive as small pieces of HTML (e.g. "Hackers&#8217; new tool"),
+which we parse with BeautifulSoup to get clean text. Each headline is then
+classified with Regex:
 
-2) Wikipedia "List of data breaches" - a table of publicly reported
-   (news-covered) data breaches with year and method.
-   -> data/news_wiki_breaches.csv
+  * Cybercrime article : ransomware, hack, breach, malware, phishing, scam ...
+  * AI article         : AI, artificial intelligence, ChatGPT, LLM, deepfake ...
 
-The results are saved as CSV files (a cache). The application always reads
-the cache, so it also works without internet. Clicking
-"Update news from web" in the app runs this scraper again.
+Output (cache files read by the application):
+  data/news_site_counts.csv   - per site and year: total / cybercrime / AI / both
+  data/news_titles.csv        - every cybercrime or AI headline (for searching)
 
-Usage from the terminal:  python scraper.py
+Usage:  python scraper.py          (about 1,300 pages - may take 10-15 minutes)
 """
 
 import os
 import re
 import time
-from datetime import datetime
 
 import pandas as pd
 import requests
 from bs4 import BeautifulSoup
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-HEADLINES_FILE = os.path.join(BASE_DIR, "data", "news_headlines.csv")
-WIKI_FILE = os.path.join(BASE_DIR, "data", "news_wiki_breaches.csv")
+COUNTS_FILE = os.path.join(BASE_DIR, "data", "news_site_counts.csv")
+TITLES_FILE = os.path.join(BASE_DIR, "data", "news_titles.csv")
 
-THN_URL = "https://thehackernews.com/search?updated-max={date}T23:59:59%2B05:30&max-results=25"
-WIKI_URL = "https://en.wikipedia.org/wiki/List_of_data_breaches"
+YEARS = range(2020, 2026)
 HEADERS = {"User-Agent": "Mozilla/5.0 (VisualProgrammingCourseProject; educational use)"}
+API = "https://{host}/wp-json/wp/v2/posts?per_page=100&page={page}&_fields=date,title,link" \
+      "&after={year}-01-01T00:00:00&before={next_year}-01-01T00:00:00"
 
-QUARTER_ENDS = ["03-31", "06-30", "09-30", "12-31"]
-DATE_PATTERN = re.compile(r"[A-Z][a-z]{2} \d{1,2}, \d{4}")   # e.g. "Jun 30, 2021"
-YEAR_PATTERN = re.compile(r"(19|20)\d{2}")                     # e.g. "2019"
+# name -> (host, type of site)
+SITES = {
+    "CyberScoop":       ("cyberscoop.com", "Security"),
+    "DataBreaches.net": ("databreaches.net", "Security"),
+    "HackRead":         ("hackread.com", "Security"),
+    "Security Affairs": ("securityaffairs.com", "Security"),
+    "SecurityWeek":     ("www.securityweek.com", "Security"),
+    "IT Security Guru": ("www.itsecurityguru.org", "Security"),
+    "CSO Online":       ("www.csoonline.com", "Security"),
+    "HIPAA Journal":    ("www.hipaajournal.com", "Healthcare security"),
+    "TechCrunch":       ("techcrunch.com", "General tech"),
+    "SiliconANGLE":     ("siliconangle.com", "General tech"),
+}
 
-
-def get_soup(url, timeout=15):
-    """Download a page and return it as a BeautifulSoup object."""
-    response = requests.get(url, headers=HEADERS, timeout=timeout)
-    response.raise_for_status()               # raises an error for 403 / 404 / 500 ...
-    return BeautifulSoup(response.text, "html.parser")
-
-
-# ---------------------------------------------------------------- source 1
-def scrape_hacker_news(years=range(2020, 2026), progress=None, delay=0.5):
-    """
-    Return a DataFrame with columns Date, Year, Headline.
-    progress: optional function(text) used by the GUI to show status.
-    """
-    rows = []
-    pages = [(y, q) for y in years for q in QUARTER_ENDS]
-    for i, (year, quarter_end) in enumerate(pages, start=1):
-        url = THN_URL.format(date=f"{year}-{quarter_end}")
-        if progress:
-            progress(f"The Hacker News: page {i}/{len(pages)} ({year}-{quarter_end})")
-        soup = get_soup(url)
-
-        for post in soup.select("div.body-post"):        # one article box
-            title_tag = post.select_one("h2.home-title")
-            date_tag = post.select_one(".h-datetime")
-            if not title_tag or not date_tag:
-                continue                                  # adverts have no date
-            match = DATE_PATTERN.search(date_tag.get_text())
-            if not match:
-                continue
-            date = datetime.strptime(match.group(), "%b %d, %Y")
-            rows.append({"Date": date.strftime("%Y-%m-%d"), "Year": date.year,
-                         "Headline": title_tag.get_text(strip=True)})
-        time.sleep(delay)                                 # be polite to the server
-
-    return pd.DataFrame(rows).drop_duplicates()
+# ------------------------------------------------------------------ Regex
+CYBER_PATTERN = re.compile(
+    r"cyber ?crime|cyber-?criminal|cyber-?attack|ransomware|\bhack(?!athon)|breach|malware|"
+    r"phishing|scam|fraud|\bddos\b|extortion|data leak|leaked|botnet|spyware|trojan|exploit|"
+    r"zero-day|0-day|stolen|stealer|backdoor|threat actor", re.I)
+AI_PATTERN = re.compile(
+    r"\bAI\b|artificial intelligence|\bLLMs?\b|ChatGPT|\bGPT|generative|deepfake|"
+    r"machine learning|chatbot|agentic|Copilot|Gemini|OpenAI", re.I)
 
 
-# ---------------------------------------------------------------- source 2
-def scrape_wikipedia_breaches(progress=None):
-    """Return a DataFrame with columns Year, Organization Type, Method."""
-    if progress:
-        progress("Wikipedia: downloading 'List of data breaches'")
-    soup = get_soup(WIKI_URL)
-    rows = []
+def clean_title(html_fragment):
+    """'Hackers&#8217; <em>new</em> tool' -> "Hackers' new tool" (BeautifulSoup)."""
+    return BeautifulSoup(html_fragment, "html.parser").get_text(" ", strip=True)
 
-    for table in soup.select("table.wikitable"):
-        headers = [th.get_text(strip=True) for th in table.select("tr th")]
-        if "Year" not in headers or "Method" not in headers:
-            continue
-        i_year, i_method = headers.index("Year"), headers.index("Method")
-        i_org = headers.index("Organization type") if "Organization type" in headers else None
 
-        for tr in table.select("tr")[1:]:
-            for sup in tr.select("sup"):                  # remove [1] [2] reference marks
-                sup.decompose()
-            cells = [td.get_text(" ", strip=True) for td in tr.select("td")]
-            if len(cells) <= max(i_year, i_method):
-                continue
-            year = YEAR_PATTERN.search(cells[i_year])
-            if not year:
-                continue
-            rows.append({"Year": int(year.group()),
-                         "Organization Type": cells[i_org] if i_org is not None else "",
-                         "Method": cells[i_method]})
-    return pd.DataFrame(rows)
+def get_page(host, year, page, retries=3):
+    url = API.format(host=host, page=page, year=year, next_year=year + 1)
+    for attempt in range(retries):
+        try:
+            response = requests.get(url, headers=HEADERS, timeout=30)
+            if response.status_code == 200:
+                return response.json(), int(response.headers.get("X-WP-TotalPages", 1))
+            if response.status_code == 400:          # page number beyond the last page
+                return [], 0
+        except requests.RequestException:
+            pass
+        time.sleep(2 * (attempt + 1))
+    raise ConnectionError(f"Could not download {url}")
+
+
+def scrape_site(name, host, site_type, progress=None, delay=0.2):
+    """Return (yearly counts, list of interesting headlines) for one site."""
+    counts, titles = [], []
+    for year in YEARS:
+        c = {"Site": name, "Type": site_type, "Year": year, "Total Articles": 0,
+             "Cybercrime Articles": 0, "AI Articles": 0, "Cybercrime + AI Articles": 0}
+        page, pages = 1, 1
+        while page <= pages:
+            if progress:
+                progress(f"{name}: {year}, page {page}/{pages}")
+            items, total_pages = get_page(host, year, page)
+            if page == 1:
+                pages = total_pages
+            for item in items:
+                title = clean_title(item["title"]["rendered"])
+                is_cyber = bool(CYBER_PATTERN.search(title))
+                is_ai = bool(AI_PATTERN.search(title))
+                c["Total Articles"] += 1
+                c["Cybercrime Articles"] += is_cyber
+                c["AI Articles"] += is_ai
+                c["Cybercrime + AI Articles"] += is_cyber and is_ai
+                if is_cyber or is_ai:
+                    titles.append({"Site": name, "Date": item["date"][:10], "Year": year,
+                                   "Cybercrime": is_cyber, "AI": is_ai, "Headline": title,
+                                   "Link": item.get("link", "")})
+            page += 1
+            time.sleep(delay)                          # be polite to the server
+        counts.append(c)
+    return counts, titles
 
 
 def update_all(progress=None):
-    """Scrape both sources and overwrite the cache files."""
-    headlines = scrape_hacker_news(progress=progress)
-    wiki = scrape_wikipedia_breaches(progress=progress)
-    if headlines.empty or wiki.empty:
-        raise ValueError("No data found - the website layout may have changed.")
-    headlines.to_csv(HEADLINES_FILE, index=False)
-    wiki.to_csv(WIKI_FILE, index=False)
-    return len(headlines), len(wiki)
+    """Scrape all 10 sites and overwrite the cache files."""
+    all_counts, all_titles = [], []
+    for name, (host, site_type) in SITES.items():
+        counts, titles = scrape_site(name, host, site_type, progress)
+        all_counts += counts
+        all_titles += titles
+    counts_df = pd.DataFrame(all_counts)
+    if counts_df["Total Articles"].sum() == 0:
+        raise ValueError("No articles found - the websites may be blocking the requests.")
+    counts_df.to_csv(COUNTS_FILE, index=False)
+    pd.DataFrame(all_titles).to_csv(TITLES_FILE, index=False)
+    return len(counts_df), len(all_titles)
 
 
 if __name__ == "__main__":
-    n_headlines, n_wiki = update_all(progress=print)
-    print(f"Saved {n_headlines} headlines -> {HEADLINES_FILE}")
-    print(f"Saved {n_wiki} breach records -> {WIKI_FILE}")
+    n_rows, n_titles = update_all(progress=print)
+    print(f"Saved {n_rows} site-year rows -> {COUNTS_FILE}")
+    print(f"Saved {n_titles} cybercrime/AI headlines -> {TITLES_FILE}")

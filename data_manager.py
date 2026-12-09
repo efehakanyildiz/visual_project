@@ -1,7 +1,12 @@
 """
 data_manager.py
 ---------------
-All data work of the project lives here (Pandas, NumPy, Regex, File I/O / Excel).
+All work on the main dataset lives here (Pandas, NumPy, Regex, File I/O / Excel).
+
+Main dataset: U.S. Department of Health and Human Services (HHS), Office for
+Civil Rights - Breach Portal. Every row is a REAL data breach of health
+information that affected 500 or more people and was officially reported.
+
 The GUI (main.py) never touches the CSV directly; it asks this class for data.
 """
 
@@ -9,217 +14,173 @@ import re
 import numpy as np
 import pandas as pd
 
-# ---------------------------------------------------------------------------
-# Regular expressions (Regex topic)
-# ---------------------------------------------------------------------------
-# A valid IPv4 address: four numbers 0-255 separated by dots.
-IP_PATTERN = re.compile(
-    r"^((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$"
-)
-# A partial IP the user may type in the search box, e.g. "192.168" or "10.0.".
-PARTIAL_IP_PATTERN = re.compile(r"^\d{1,3}(\.\d{0,3}){0,3}$")
+# Regex used to split multi-value cells such as "Email, Network Server"
+SPLIT_PATTERN = re.compile(r"\s*,\s*")
 
-# Patterns used to read the browser and operating system out of the
-# "Device Information" column (a browser user-agent string).
-BROWSER_PATTERNS = [
-    ("Opera", re.compile(r"Opera|OPR/")),
-    ("Edge", re.compile(r"Edg/")),
-    ("Chrome", re.compile(r"Chrome/")),
-    ("Firefox", re.compile(r"Firefox/")),
-    ("Internet Explorer", re.compile(r"MSIE|Trident/")),
-    ("Safari", re.compile(r"Safari/")),
+# Regex used to group the official breach types into simpler categories.
+# The first matching rule wins.
+BREACH_CATEGORY_RULES = [
+    ("Hacking / IT Incident", re.compile(r"hacking|it incident", re.I)),
+    ("Unauthorized Access", re.compile(r"unauthorized", re.I)),
+    ("Theft", re.compile(r"theft", re.I)),
+    ("Loss", re.compile(r"loss", re.I)),
+    ("Improper Disposal", re.compile(r"disposal", re.I)),
 ]
-OS_PATTERNS = [
-    ("Windows", re.compile(r"Windows")),
-    ("Android", re.compile(r"Android")),
-    ("iOS", re.compile(r"iPhone|iPad|iPod")),
-    ("macOS", re.compile(r"Macintosh|Mac OS X")),
-    ("Linux", re.compile(r"Linux|X11")),
-]
+CYBER_CATEGORIES = ["Hacking / IT Incident"]
+PHYSICAL_CATEGORIES = ["Theft", "Loss", "Improper Disposal"]
+
+# Regex for "ransomware" style words in the free-text description (if present)
+RANSOMWARE_PATTERN = re.compile(r"ransom|encrypt|lockbit|blackcat|alphv|clop|conti", re.I)
 
 
-def is_valid_ip(text):
-    """Return True if text is a complete, valid IPv4 address."""
-    return bool(IP_PATTERN.match(text.strip()))
-
-
-def is_partial_ip(text):
-    """Return True if text looks like the beginning of an IP address."""
-    return bool(PARTIAL_IP_PATTERN.match(text.strip()))
-
-
-def detect_browser(user_agent):
-    """Find the browser name inside a user-agent string using regex."""
-    for name, pattern in BROWSER_PATTERNS:
-        if pattern.search(str(user_agent)):
+def breach_category(text):
+    """Map the official 'Type of Breach' text to one simple category (Regex)."""
+    for name, pattern in BREACH_CATEGORY_RULES:
+        if pattern.search(str(text)):
             return name
-    return "Other"
+    return "Other / Unknown"
 
 
-def detect_os(user_agent):
-    """Find the operating system inside a user-agent string using regex."""
-    for name, pattern in OS_PATTERNS:
-        if pattern.search(str(user_agent)):
-            return name
-    return "Other"
+def first_value(text):
+    """'Email, Network Server' -> 'Email' (main location)."""
+    parts = SPLIT_PATTERN.split(str(text).strip())
+    return parts[0] if parts and parts[0] else "Unknown"
+
+
+def is_valid_regex(pattern):
+    try:
+        re.compile(pattern)
+        return True
+    except re.error:
+        return False
 
 
 class DataManager:
-    """Loads, cleans, filters and summarises the cyber attack dataset."""
+    """Loads, cleans, filters and summarises the HHS breach dataset."""
 
     def __init__(self, csv_path):
         self.csv_path = csv_path
         self.df = self._load_and_clean(csv_path)
-        self.filtered = self.df.copy()  # result of the latest filter
+        self.filtered = self.df.copy()
 
     # ------------------------------------------------------------------ load
     def _load_and_clean(self, csv_path):
         df = pd.read_csv(csv_path)
+        df.columns = [c.strip() for c in df.columns]
 
-        # Text timestamp -> real datetime, then helper columns for grouping
-        df["Timestamp"] = pd.to_datetime(df["Timestamp"])
-        df["Year"] = df["Timestamp"].dt.year
-        df["Month"] = df["Timestamp"].dt.to_period("M").astype(str)
-        df["Hour"] = df["Timestamp"].dt.hour
+        df["Breach Submission Date"] = pd.to_datetime(df["Breach Submission Date"], errors="coerce")
+        df = df.dropna(subset=["Breach Submission Date"])
+        df["Year"] = df["Breach Submission Date"].dt.year
+        df["Month"] = df["Breach Submission Date"].dt.to_period("M").astype(str)
 
-        # Empty cells in these columns mean "no", so fill them with a clear label
-        df["Malware Indicators"] = df["Malware Indicators"].fillna("None")
-        df["Alerts/Warnings"] = df["Alerts/Warnings"].fillna("No Alert")
-        df["IDS/IPS Alerts"] = df["IDS/IPS Alerts"].fillna("No Alert")
-        df["Firewall Logs"] = df["Firewall Logs"].fillna("No Log")
-        df["Proxy Information"] = df["Proxy Information"].fillna("-")
+        df["Individuals Affected"] = pd.to_numeric(df["Individuals Affected"], errors="coerce").fillna(0).astype(int)
+        for col in ["Name of Covered Entity", "State", "Covered Entity Type", "Type of Breach",
+                    "Location of Breached Information"]:
+            df[col] = df[col].fillna("Unknown").astype(str).str.strip()
 
-        # Regex: extract browser / OS / city / state into new columns
-        df["Browser"] = df["Device Information"].apply(detect_browser)
-        df["OS"] = df["Device Information"].apply(detect_os)
-        location = df["Geo-location Data"].str.extract(r"^(?P<City>[^,]+),\s*(?P<State>.+)$")
-        df["City"] = location["City"]
-        df["State"] = location["State"]
+        # Regex based helper columns
+        df["Breach Category"] = df["Type of Breach"].apply(breach_category)
+        df["Main Location"] = df["Location of Breached Information"].apply(first_value)
+        df["Is Cyber"] = df["Breach Category"].isin(CYBER_CATEGORIES)
+        if "Web Description" in df.columns:
+            df["Mentions Ransomware"] = df["Web Description"].fillna("").str.contains(RANSOMWARE_PATTERN)
+        else:
+            df["Mentions Ransomware"] = False
 
-        # NumPy: our own simple risk score (0-100) for every record
-        df["Risk Score"] = self._risk_score(df)
-        return df
-
-    @staticmethod
-    def _risk_score(df):
-        """
-        Combine several columns into one risk score with NumPy.
-        - Severity: Low=1, Medium=2, High=3        (weight 40%)
-        - Anomaly score 0-100                        (weight 40%)
-        - Was the attack Ignored? (not blocked)     (weight 20%)
-        """
-        severity_map = {"Low": 1, "Medium": 2, "High": 3}
-        severity = df["Severity Level"].map(severity_map).to_numpy(dtype=float)
-        anomaly = df["Anomaly Scores"].to_numpy(dtype=float)
-        ignored = np.where(df["Action Taken"] == "Ignored", 1.0, 0.0)
-
-        score = (severity / 3) * 40 + (anomaly / 100) * 40 + ignored * 20
-        return np.round(score, 1)
+        # NumPy: size class of a breach on a log10 scale (500 -> 2.7, 1M -> 6)
+        df["Log10 Affected"] = np.round(np.log10(df["Individuals Affected"].clip(lower=1)), 2)
+        df["Size Class"] = pd.cut(df["Individuals Affected"],
+                                  bins=[0, 9_999, 99_999, 999_999, np.inf],
+                                  labels=["500-10K", "10K-100K", "100K-1M", "1M+"])
+        return df.sort_values("Breach Submission Date").reset_index(drop=True)
 
     # ------------------------------------------------------------ options
     def unique_values(self, column):
-        """Sorted unique values of a column, used for combobox choices."""
         return sorted(self.df[column].dropna().unique().tolist())
 
     # ------------------------------------------------------------- filter
-    def apply_filters(self, attack_type="All", severity="All", protocol="All",
-                      action="All", year="All", ip_text="", min_risk=0):
-        """Filter the data with Pandas boolean masks and store the result."""
+    def apply_filters(self, category="All", entity_type="All", state="All", location="All",
+                      year="All", min_affected=0, name_regex=""):
+        """Filter with Pandas boolean masks and store the result."""
         df = self.df
         mask = pd.Series(True, index=df.index)
-
-        if attack_type != "All":
-            mask &= df["Attack Type"] == attack_type
-        if severity != "All":
-            mask &= df["Severity Level"] == severity
-        if protocol != "All":
-            mask &= df["Protocol"] == protocol
-        if action != "All":
-            mask &= df["Action Taken"] == action
+        if category != "All":
+            mask &= df["Breach Category"] == category
+        if entity_type != "All":
+            mask &= df["Covered Entity Type"] == entity_type
+        if state != "All":
+            mask &= df["State"] == state
+        if location != "All":
+            mask &= df["Location of Breached Information"].str.contains(re.escape(location), case=False)
         if year != "All":
             mask &= df["Year"] == int(year)
-        if min_risk:
-            mask &= df["Risk Score"] >= float(min_risk)
-
-        ip_text = ip_text.strip()
-        if ip_text:
-            # Matches source OR destination IP that starts with the typed text
-            mask &= (df["Source IP Address"].str.startswith(ip_text)
-                     | df["Destination IP Address"].str.startswith(ip_text))
-
+        if min_affected:
+            mask &= df["Individuals Affected"] >= int(min_affected)
+        if name_regex.strip():
+            mask &= df["Name of Covered Entity"].str.contains(name_regex.strip(), case=False, regex=True)
         self.filtered = df[mask]
         return self.filtered
 
     # ---------------------------------------------------------- statistics
     def summary(self, data=None):
-        """Key numbers for the dashboard (NumPy + Pandas)."""
         data = self.df if data is None else data
         if data.empty:
             return None
-        anomaly = data["Anomaly Scores"].to_numpy()
+        affected = data["Individuals Affected"].to_numpy()
+        largest = data.loc[data["Individuals Affected"].idxmax()]
         return {
             "total": len(data),
-            "date_range": f"{data['Timestamp'].min():%Y-%m-%d}  ->  {data['Timestamp'].max():%Y-%m-%d}",
-            "mean_anomaly": np.mean(anomaly),
-            "median_anomaly": np.median(anomaly),
-            "std_anomaly": np.std(anomaly),
-            "p90_anomaly": np.percentile(anomaly, 90),
-            "high_pct": (data["Severity Level"] == "High").mean() * 100,
-            "blocked_pct": (data["Action Taken"] == "Blocked").mean() * 100,
-            "ignored_pct": (data["Action Taken"] == "Ignored").mean() * 100,
-            "mean_risk": data["Risk Score"].mean(),
-            "most_common_attack": data["Attack Type"].mode()[0],
-            "most_targeted_port": int(data["Destination Port"].mode()[0]),
-            "unique_sources": data["Source IP Address"].nunique(),
+            "date_range": f"{data['Breach Submission Date'].min():%Y-%m-%d}  ->  "
+                          f"{data['Breach Submission Date'].max():%Y-%m-%d}",
+            "total_affected": int(affected.sum()),
+            "median_affected": float(np.median(affected)),
+            "mean_affected": float(np.mean(affected)),
+            "p90_affected": float(np.percentile(affected, 90)),
+            "cyber_pct": data["Is Cyber"].mean() * 100,
+            "physical_pct": data["Breach Category"].isin(PHYSICAL_CATEGORIES).mean() * 100,
+            "top_state": data["State"].mode()[0],
+            "top_entity": data["Covered Entity Type"].mode()[0],
+            "top_location": data["Main Location"].mode()[0],
+            "largest_name": largest["Name of Covered Entity"],
+            "largest_value": int(largest["Individuals Affected"]),
         }
 
-    def crosstab(self, row, col, data=None):
-        """Count table of two columns, e.g. Attack Type x Severity."""
+    def yearly(self, data=None):
+        """Breaches and people affected per year, split into cyber / other."""
         data = self.df if data is None else data
-        return pd.crosstab(data[row], data[col])
+        table = data.groupby("Year").agg(
+            Breaches=("Year", "size"),
+            Cyber_Breaches=("Is Cyber", "sum"),
+            Individuals_Affected=("Individuals Affected", "sum"),
+        )
+        table["Cyber_Share_%"] = (table["Cyber_Breaches"] / table["Breaches"] * 100).round(1)
+        return table
 
-    def top_risky(self, n=10, data=None):
-        """The n records with the highest risk score."""
+    def largest(self, n=20, data=None):
         data = self.df if data is None else data
-        return data.nlargest(n, "Risk Score")
-
-    def lookup_ip(self, ip):
-        """All records where this IP appears as source or destination."""
-        df = self.df
-        return df[(df["Source IP Address"] == ip) | (df["Destination IP Address"] == ip)]
+        return data.nlargest(n, "Individuals Affected")
 
     # -------------------------------------------------------------- export
     def export_to_excel(self, path, data=None):
-        """
-        Write a multi-sheet Excel report (File I/O & Excel topic):
-          1) Filtered Records  2) Summary  3) Attack x Severity  4) Monthly Trend
-        """
+        """Multi-sheet Excel report (File I/O & Excel topic)."""
         data = self.filtered if data is None else data
-        export_cols = ["Timestamp", "Source IP Address", "Destination IP Address",
-                       "Protocol", "Attack Type", "Severity Level", "Action Taken",
-                       "Anomaly Scores", "Risk Score", "Browser", "OS", "City",
-                       "State", "Network Segment"]
-
+        cols = ["Name of Covered Entity", "State", "Covered Entity Type", "Individuals Affected",
+                "Breach Submission Date", "Type of Breach", "Breach Category",
+                "Location of Breached Information"]
         stats = self.summary(data) or {}
         summary_df = pd.DataFrame(
-            [(k.replace("_", " ").title(), round(v, 2) if isinstance(v, float) else v)
-             for k, v in stats.items()],
+            [(k.replace("_", " ").title(), round(v, 2) if isinstance(v, float) else v) for k, v in stats.items()],
             columns=["Metric", "Value"])
-
-        monthly = (data.groupby(["Month", "Attack Type"]).size()
-                   .unstack(fill_value=0).reset_index())
-
         with pd.ExcelWriter(path, engine="openpyxl") as writer:
-            data[export_cols].to_excel(writer, sheet_name="Filtered Records", index=False)
+            data[cols].to_excel(writer, sheet_name="Filtered Breaches", index=False)
             summary_df.to_excel(writer, sheet_name="Summary", index=False)
-            self.crosstab("Attack Type", "Severity Level", data).to_excel(
-                writer, sheet_name="Attack x Severity")
-            monthly.to_excel(writer, sheet_name="Monthly Trend", index=False)
-
-            # make columns a bit wider so the file is readable when opened
+            self.yearly(data).to_excel(writer, sheet_name="Per Year")
+            pd.crosstab(data["Year"], data["Breach Category"]).to_excel(writer, sheet_name="Year x Category")
+            data.groupby("State").size().sort_values(ascending=False).rename("Breaches").to_excel(
+                writer, sheet_name="By State")
             for sheet in writer.sheets.values():
                 for column_cells in sheet.columns:
-                    sheet.column_dimensions[column_cells[0].column_letter].width = 18
+                    sheet.column_dimensions[column_cells[0].column_letter].width = 20
         return path
 
     def export_to_csv(self, path, data=None):

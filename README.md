@@ -1,116 +1,202 @@
 # 🛡️ CyberGuard Analyzer
 
-**Sentetik bir siber saldırı veri seti, resmi FBI istatistikleri ve web'den çekilen siber suç haberlerini aynı zaman ekseninde karşılaştıran Python / Tkinter masaüstü uygulaması.**
+### Yapay zekâ yaygınlaştıkça siber saldırılar da arttı mı?
+
+**ABD'deki hastanelere yapılan gerçek siber saldırıları (HHS), resmi FBI siber suç istatistiklerini, 10 haber sitesinin 2020–2025 siber suç haberlerini ve şirketlerin yapay zekâ kullanım oranlarını aynı zaman ekseninde karşılaştıran Python / Tkinter masaüstü uygulaması.**
 
 > Görsel Programlama (Visual Programming) dersi dönem projesi · Aralık 2026
 
-![Karşılaştırma ekranı](docs/screen_comparison.png)
+![AI & Cybercrime ekranı](docs/screen_ai.png)
 
 ---
 
 ## 📌 Projenin Amacı
 
-Siber saldırılar üzerine yapılan birçok öğrenci projesi tek bir veri setini analiz edip grafik çizmekle yetinir. Bu projede ise şu soruyu soruyoruz:
+Son yıllarda iki şey aynı anda oldu: **yapay zekâ hayatımıza girdi** ve **siber saldırılar rekor kırdı.** Bu projede iki soruyu gerçek verilerle cevaplıyoruz:
 
-> **"Elimizdeki saldırı veri seti, gerçek dünyadaki siber suç eğilimlerini ne kadar yansıtıyor?"**
+1. **10 haber sitesinde siber suç haberleri 2020–2025 arasında arttı mı?**
+2. **Haberlerdeki bu trend, hastanelere yapılan gerçek saldırılar (HHS) ve resmi istatistiklerle (FBI) örtüşüyor mu?**
+3. **Siber suç, yapay zekânın yaygınlaşmasıyla birlikte mi arttı? Bu bir nedensellik mi, yoksa yalnızca ortak bir zaman trendi mi?**
 
-Bu soruya cevap vermek için **üç farklı kaynağı** 2020–2025 yılları için üst üste koyuyoruz:
-
-| # | Kaynak | Ne anlatıyor? | Nasıl elde edildi? |
-|---|--------|---------------|--------------------|
-| 1 | **Kaggle – Cyber Security Attacks** veri seti | Saldırı kayıtları (tip, şiddet, protokol, IP, anomali skoru…) | CSV + Pandas; 2025'e kadar sentetik olarak uzatıldı |
-| 2 | **FBI IC3 Internet Crime Reports** | Yıllık resmi şikayet sayısı ve maddi kayıp (2000–2025) | Resmi yıllık raporlardan derlendi |
-| 3 | **Web haberleri** | Haberlerde hangi saldırı türünün ne kadar yer aldığı, yıllara göre duyurulan veri ihlalleri | **BeautifulSoup** ile The Hacker News ve Wikipedia'dan çekildi |
+Neden hastaneler? Sağlık sektörü saldırganların en çok hedeflediği alanlardan biri: hasta verisi değerli ve hastaneler sistemlerini kapatamadığı için fidye ödemeye daha yatkın. Ayrıca ABD yasası (HIPAA) 500+ kişiyi etkileyen her ihlalin bildirilmesini zorunlu kıldığı için **eksiksiz ve gerçek bir kayıt** mevcut.
 
 ---
 
-## 📊 Elde Edilen Sonuçlar
+## 🗂️ Veri Kaynakları
 
-### 1) Hacim trendi: Gerçek dünya büyüyor, veri seti yerinde sayıyor
+| # | Kaynak | İçerik | Nasıl elde edildi? |
+|---|--------|--------|--------------------|
+| 1 | **HHS Breach Portal** (ana veri seti) | ABD'de sağlık verisi sızdıran **8.087 gerçek ihlal** (2009–2026): kurum, eyalet, etkilenen kişi, ihlal türü, verinin yeri | HHS portalının Kaggle kopyası (CC0) → `prepare_hhs.py` ile birleştirilip temizlendi |
+| 2 | **FBI IC3 Internet Crime Reports** | ABD'deki tüm internet suçu şikayetleri ve maddi kayıplar (2000–2025) | Resmi yıllık raporlardan derlendi |
+| 3 | **10 haber sitesi** | 2020–2025 arası tüm makale başlıkları (~143.000 başlık); her biri siber suç / yapay zekâ olarak sınıflandırıldı | `requests` + **BeautifulSoup** + Regex (`scraper.py`) |
+| 4 | **McKinsey Global Survey on AI** | Yapay zekâ kullanan şirketlerin oranı (2017–2025) | McKinsey "State of AI" raporlarından derlendi |
 
-![Endeks grafiği](docs/chart_index_trend.png)
+### 10 haber sitesi
+| Site | Tür | | Site | Tür |
+|---|---|---|---|---|
+| SecurityWeek | Siber güvenlik | | CyberScoop | Siber güvenlik |
+| Security Affairs | Siber güvenlik | | IT Security Guru | Siber güvenlik |
+| DataBreaches.net | Siber güvenlik | | CSO Online | Siber güvenlik |
+| HackRead | Siber güvenlik | | **HIPAA Journal** | Sağlık siber güvenliği |
+| TechCrunch | Genel teknoloji | | SiliconANGLE | Genel teknoloji |
 
-| Yıl | Veri seti saldırı sayısı | IC3 şikayet | IC3 kayıp (milyar $) | Haberlere yansıyan ihlal (Wikipedia) |
-|-----|------:|------:|------:|------:|
-| 2020 | 2.659 | 791.790 | 4,2 | 35 |
-| 2021 | 2.663 | 847.376 | 6,9 | 21 |
-| 2022 | 2.671 | 800.944 | 10,3 | 18 |
-| 2023 | 2.572 | 880.418 | 12,5 | 39 |
-| 2024 | 2.696 | 859.532 | 16,6 | 30 |
-| 2025 | 2.627 | 1.008.597 | 20,9 | 8* |
+Bir başlık; *ransomware, hack, breach, malware, phishing, scam, fraud, DDoS, extortion, data leak…* kelimelerinden birini içeriyorsa **siber suç haberi**, *AI, artificial intelligence, ChatGPT, LLM, deepfake, generative…* içeriyorsa **yapay zekâ haberi** sayılır (Regex).
 
-- Resmi şikayet sayısı 2020'den 2025'e **%27 arttı** (yıllık ortalama büyüme ≈ %5,0).
-- Resmi maddi kayıp **5 katına çıktı**: 4,2 milyar $ → 20,9 milyar $ (yıllık ortalama büyüme ≈ %37,8).
-- Veri setindeki yıllık saldırı sayısı neredeyse **sabit** (değişim katsayısı yalnızca %1,5). Yani veri seti gerçek dünyadaki büyümeyi **göstermiyor**.
+### HHS verisinde neler var?
+| Sütun | Açıklama |
+|---|---|
+| Name of Covered Entity | İhlali bildiren kurum (hastane, klinik, sigorta şirketi…) |
+| State | Eyalet (53 eyalet/bölge) |
+| Covered Entity Type | Sağlık hizmeti sağlayıcı · İş ortağı · Sağlık sigortası · Takas kurumu |
+| Individuals Affected | Etkilenen kişi sayısı (toplam **1,11 milyar** kayıt) |
+| Breach Submission Date | HHS'e bildirim tarihi |
+| Type of Breach | Hacking/IT Incident · Unauthorized Access · Theft · Loss · Improper Disposal |
+| Location of Breached Information | Network Server · Email · Paper/Films · Laptop · EMR… |
+| Business Associate Present | Bir iş ortağı (yazılım/faturalama firması) dahil mi? |
+| Web Description | HHS'in resmi olay açıklaması |
 
-\* Wikipedia listesi yalnızca kamuoyunda bilinen büyük ihlalleri içerir; son yıllar henüz eksik olabilir.
+---
 
-### 2) Korelasyon: Veri seti resmi verilerle örtüşmüyor
+## 📊 Sonuçlar
 
-![Korelasyon](docs/chart_correlation.png)
+### ⚡ Kısa özet (2020 → 2025)
 
-| Karşılaştırma | Pearson r |
-|---|---:|
-| Veri seti ↔ IC3 şikayet | −0,41 |
-| Veri seti ↔ IC3 kayıp | −0,15 |
-| IC3 şikayet ↔ IC3 kayıp | **+0,84** |
+| Gösterge | 2020 | 2025 | Değişim | Kaynak |
+|---|---:|---:|---:|---|
+| Yapay zekâ kullanan şirket oranı | %50 | %88 | +38 puan | McKinsey |
+| Üretken yapay zekâ kullanan şirket oranı | – | %79 | (2023: %33) | McKinsey |
+| Siber suç haberlerinin tüm haberlerdeki payı | %21,8 | %24,5 | +2,7 puan | 10 haber sitesi |
+| Siber suç haberlerinde yapay zekâ geçme oranı | %0,2 | %4,6 | **×23** | 10 haber sitesi |
+| Hastanelere yönelik hacking ihlali | 457 | 654 | +%43 | HHS |
+| Hastane ihlallerinde hacking payı | %69 | %81 | +12 puan | HHS |
+| FBI'a gelen internet suçu şikayeti | 791.790 | 1.008.597 | +%27 | FBI IC3 |
+| Bildirilen maddi kayıp | 4,2 milyar $ | 20,9 milyar $ | **×5** | FBI IC3 |
 
-Resmi seriler kendi içinde güçlü biçimde ilişkiliyken, veri seti resmi verilerle anlamlı bir pozitif ilişki göstermiyor.
+**Tek cümleyle:** Yapay zekâ yaygınlaştıkça siber suçun tüm göstergeleri de yükseldi ve yapay zekâ siber suç haberlerinin konusu hâline geldi; ancak yıllık değişimler incelendiğinde bu ilişkinin bir nedensellik olduğu kanıtlanamıyor.
 
-### 3) Saldırı türü dağılımı: Veri seti vs. haberler
+### 1) Hastane ihlalleri: Fiziksel kayıptan siber saldırıya
 
-![Saldırı türü karşılaştırması](docs/chart_attack_mix.png)
+![HHS türlere göre](docs/chart_hhs_by_type.png)
 
-| Saldırı türü | Veri seti | Haberler (The Hacker News) | Fark |
+| Yıl | İhlal sayısı | Hacking payı | Etkilenen kişi |
 |---|---:|---:|---:|
-| Malware | %32,9 | %37,8 | +4,9 puan |
-| DDoS | %33,5 | **%2,9** | −30,6 puan |
-| Intrusion | %33,6 | **%59,3** | +25,7 puan |
+| 2010 | 199 | %4 | 5,9 M |
+| 2015 | 270 | %21 | 112,5 M |
+| 2019 | 511 | %61 | 45,0 M |
+| 2021 | 715 | %76 | 61,2 M |
+| 2024 | 741 | %83 | **291,4 M** |
+| 2025 | 809 | %81 | 141,7 M |
 
-- Veri seti üç saldırı türünü **yapay biçimde eşit** (~%33) dağıtıyor.
-- Haberlerde ise **sızma/istismar (Intrusion)** ve **zararlı yazılım (Malware)** baskın; **DDoS haberlerin yalnızca %3'ünde** geçiyor. DDoS veri setinde haberlere göre ~12 kat daha sık.
+- Hacking kaynaklı ihlaller **8'den (2010) 654'e (2025)** çıktı, yıllık ortalama **%34** büyüme.
+- Hacking payı **%9'dan (2010–14) %80'e (2021–25)** yükseldi. Eskiden ihlallerin çoğu çalınan laptop ve evraktı; bugün neredeyse tamamı siber saldırı.
+- En büyük ihlal: Change Healthcare (2024), **192,7 milyon kişi**.
 
-### 4) Veri ihlalleri nasıl gerçekleşiyor? (Wikipedia, 2004–2025)
+![Verinin yeri](docs/chart_hhs_location.png)
 
-![Wikipedia ihlalleri](docs/chart_wiki_breaches.png)
+Sızan verinin yeri de değişti: **laptop ve kâğıt** azalırken **ağ sunucuları (Network Server)** ihlallerin ~%65'ine çıktı.
 
-| Dönem | Hackleme / sızma | Kayıp cihaz / içeriden sızıntı |
+### 2) 10 haber sitesinde siber suç haberleri arttı mı?
+
+![Site bazında](docs/chart_news_by_site.png)
+
+| | 2020 | 2025 | Değişim |
+|---|---:|---:|---:|
+| Siber suç haberi (10 site toplam) | 5.517 | 5.145 | −%7 |
+| Tüm haberler (10 site toplam) | 25.359 | 20.959 | **−%17** |
+| **Siber suçun tüm haberlerdeki payı** | **%21,8** | **%24,5** | **+2,7 puan** |
+
+- Siteler genel olarak **daha az haber** yayınlıyor (özellikle TechCrunch: 11.369 → 7.103), ama yayınladıklarının **daha büyük kısmı siber suç**.
+- 10 sitenin 5'inde siber suç haberi sayısı arttı: **CSO Online +%248, TechCrunch +%109, HIPAA Journal +%85, HackRead +%61, SecurityWeek +%22**. IT Security Guru (−%92), CyberScoop (−%47) ve DataBreaches.net (−%41) ise genel olarak daha az yayın yapıyor.
+
+![Değişim](docs/chart_news_growth.png)
+![Siber suç payı](docs/chart_news_share.png)
+
+Güvenlik siteleri zaten çoğunlukla siber suç yazıyor; genel teknoloji sitelerinde (TechCrunch, SiliconANGLE) siber suç payı küçük ama TechCrunch'ta %1,6'dan %5,4'e çıktı.
+
+![Isı haritası](docs/chart_news_heatmap.png)
+
+### 3) Haberler gerçek saldırılarla örtüşüyor mu?
+
+![Haber vs HHS vs IC3](docs/chart_news_hhs_ic3.png)
+
+| Karşılaştırma (2020–2025) | Pearson r |
+|---|---:|
+| Haberlerde siber suç payı ↔ FBI IC3 şikayetleri | **+0,83** |
+| Haberlerde siber suç payı ↔ FBI IC3 maddi kayıplar | +0,49 |
+| Haberlerde siber suç payı ↔ HHS hacking ihlalleri | +0,35 |
+| HHS hacking ihlalleri ↔ FBI IC3 şikayetleri (2010–2025) | **+0,98** |
+
+![Korelasyon matrisi](docs/chart_correlation.png)
+![HHS vs IC3](docs/chart_hhs_vs_ic3.png)
+
+Hastanelere yönelik hacking ihlalleri, ulusal siber suç trendini 15 yıl boyunca neredeyse birebir takip ediyor.
+
+### 4) Siber suç ve yapay zekâ: iç içe analiz
+
+![Gerçek yüzdeler](docs/chart_ai_percentages.png)
+
+Yüzde olan tüm seriler **ölçeklenmeden**, gerçek 0–100% ekseninde: yapay zekâ kullanımı ChatGPT'den (Kasım 2022) sonra **%55 → %88** sıçrarken, hastane ihlallerinde hacking payı **%69 → %81**, haberlerde siber suç payı **%21,8 → %24,5**, siber suç haberlerinde yapay zekâ payı **%0,2 → %4,6** oldu. Sayı olan seriler (ihlal, şikayet, kayıp) ise "2020 = 100" büyüme grafiğinde gösteriliyor.
+
+![Trend şekilleri](docs/chart_ai_shapes.png)
+
+**Trend şekilleri grafiği:** Birimleri çok farklı serileri (yüzde, adet, milyar $) aynı grafikte karşılaştırmak için her seri kendi **en düşük yılı = 0, en yüksek yılı = 100** olacak şekilde ölçeklendi (min-max ölçekleme). Bu grafik büyüklüğü değil, **zamanlamayı** gösterir: serilerin ne zaman yükselip düştüğünü. Tüm seriler 100'de bitiyor, çünkü **hepsi en yüksek değerine 2025'te ulaşıyor**. Bu, kendi başına önemli bir bulgu: yapay zekâ kullanımı, maddi kayıplar, FBI şikayetleri, hastane hacklemeleri ve haberlerdeki siber suç ile yapay zekâ payı, altı göstergenin altısı da zirveyi aynı yılda yapıyor. Ne kadar büyüdükleri için yukarıdaki gerçek yüzdeler ve büyüme tablosuna bakılmalı:
+
+| Büyüme endeksi (2020 = 100) | 2021 | 2022 | 2023 | 2024 | 2025 |
+|---|---:|---:|---:|---:|---:|
+| Haberlerde siber suç makalesi | 101 | 93 | 94 | 83 | 93 |
+| HHS hacking ihlalleri | 119 | 124 | 133 | 134 | 143 |
+| FBI IC3 şikayetleri | 107 | 101 | 111 | 109 | 127 |
+| FBI IC3 maddi kayıplar | 164 | 245 | 298 | 395 | **497** |
+
+![4 panel](docs/chart_ai_panels.png)
+
+Her panelde arka plandaki mor alan yapay zekâ kullanımı (sağ eksen, %), çizgi ise bir siber suç serisi.
+
+![Haberlerin içinde AI](docs/chart_ai_inside_news.png)
+
+**En güçlü bağlantı haberlerin içinde:** siber suç haberlerinde yapay zekâdan bahsetme oranı **%0,2 (2020) → %4,6 (2025)**, yani **23 kat** arttı (deepfake dolandırıcılığı, yapay zekâ destekli oltalama, yapay zekâ araçlarına saldırılar).
+
+![Yol](docs/chart_ai_path.png)
+
+| Yapay zekâ kullanımı ile korelasyon (2020–2025) | Ham değerler | Yıldan yıla değişim |
 |---|---:|---:|
-| 2004–2010 | %30 | **%58** |
-| 2011–2025 | **%63** | %7 |
+| Haberlerde siber suç payı | +0,72 | +0,48 |
+| Siber suç haberlerinde AI oranı | +0,90 | +0,07 |
+| HHS hacking ihlalleri | +0,74 | −0,28 |
+| FBI IC3 şikayetleri | +0,84 | +0,11 |
+| FBI IC3 maddi kayıplar | **+0,90** | +0,46 |
 
-Veri ihlalleri, kaybolan dizüstü bilgisayar ve yedek bantlardan **uzaktan yapılan hacklemeye** kaymıştır.
+### 🧾 Korelasyon ≠ Nedensellik
 
-### 5) Uzun vadeli resmi tablo (2000–2025)
+![Seviye vs değişim](docs/chart_ai_levels_changes.png)
 
-![IC3 2000-2025](docs/chart_ic3_2000_2025.png)
+Ham yıllık değerlerdeki yüksek korelasyon (ort. **+0,82**) büyük ölçüde iki serinin de **zamanla artmasından** kaynaklanıyor. Ortak trendi çıkarınca (yıldan yıla değişimler) ilişki **zayıflıyor** (ort. **+0,17**).
 
-IC3'e gelen şikayetler 2000'de ~17 bin iken 2025'te ilk kez **1 milyonu aştı**. Asıl sıçrama 2020'de (pandemi dönemi) yaşandı.
+> **Sonuç:** Haber siteleri daha az içerik üretse de siber suça ayırdıkları pay arttı ve bu pay resmi FBI şikayetleriyle güçlü biçimde örtüşüyor. Hastanelere yönelik siber saldırılar 15 yılda fiziksel kayıptan uzaktan hacklemeye dönüştü ve ulusal trendi birebir takip ediyor. Yapay zekâ ile siber suç **birlikte artıyor** ve yapay zekâ siber suç haberlerinin gündemine 23 kat daha fazla girdi; ancak veriler yapay zekânın siber suça **neden olduğunu kanıtlamıyor**.
 
-### 🧾 Genel sonuç
-
-> Resmi istatistikler siber suçun 2020 sonrasında, özellikle **maddi kayıp** açısından hızla büyüdüğünü gösteriyor. Sentetik Kaggle veri seti ise sabit hacim ve eşit saldırı türü dağılımına sahip. Web'den çekilen haberler gerçek tabloyu doğruluyor: haberlerde sızma ve zararlı yazılım hikâyeleri baskın, DDoS nadir.
-> **Bu veri seti analiz pratiği ve araç geliştirmek için uygundur, ancak gerçek saldırı eğilimlerini tahmin etmek için kullanılmamalıdır.**
+**Sınırlılıklar:** 6 yıllık ortak veri · Başlık sınıflandırması anahtar kelimeye dayalı (bazı haberleri kaçırabilir/fazla sayabilir) · HHS yalnızca ABD sağlık sektörünü ve 500+ kişilik ihlalleri kapsar · McKinsey yapay zekâ tanımını yıllar içinde değiştirdi.
 
 ---
 
-## 🖥️ Uygulama Özellikleri
+## 🖥️ Uygulama
 
-Uygulama 7 sekmeden oluşur; üstteki filtre çubuğu (saldırı türü, şiddet, protokol, aksiyon, yıl, IP, minimum risk skoru) tüm sekmeleri etkiler.
+Üstteki filtre çubuğu (ihlal türü, kurum türü, eyalet, verinin yeri, yıl, minimum etkilenen kişi, kurum adında **Regex** araması) HHS verisini filtreler.
 
 | Sekme | İçerik |
 |---|---|
-| **Dashboard** | 8 özet kart (toplam saldırı, yüksek şiddet %, engellenen %, ortalama anomali/risk skoru…) + 3 grafik |
-| **Data Explorer** | Filtrelenmiş kayıt tablosu, sütuna tıklayarak sıralama, çift tıkla tüm detaylar, Excel/CSV dışa aktarma |
-| **Charts** | 8 grafik: türlere göre saldırılar, şiddet dağılımı, aylık trend, anomali histogramı, protokol-aksiyon, saat ısı haritası, tarayıcılar (Regex), konumlar |
-| **IP Lookup** | Regex ile doğrulanan IPv4 adresi arama |
-| **Top Risks** | NumPy ile hesaplanan risk skoruna göre en riskli 20 saldırı |
-| **3-Source Comparison** | 6 karşılaştırma grafiği + verilerden otomatik üretilen bulgular paneli, Excel'e aktarma, **web'den haberleri güncelleme** |
-| **News Headlines** | Çekilen haber başlıkları; kategori/yıl filtresi ve **Regex ile arama** |
+| **Dashboard** | 8 özet kart + yıllara göre ihlal türleri + ihlal türü dağılımı |
+| **Breach Explorer** | Filtrelenmiş ihlal tablosu, sıralama, en büyük 20 ihlal, çift tıkla resmi açıklama, Excel/CSV |
+| **Charts** | 8 HHS grafiği |
+| **News Sites** | 10 sitenin analizi: site bazında yığılmış grafik, 2020→2025 değişim, ısı haritası, siber suç payı; **"Update news from web"** |
+| **Source Comparison** | Haber vs HHS vs IC3, HHS vs IC3 (2010–2025), IC3 2000–2025, korelasyon matrisi |
+| **AI & Cybercrime** | 6 iç içe grafik + otomatik bulgular: gerçek yüzdeler, trend şekilleri (0–100), 4 panel, 2020→2025 yolu, haberlerin içinde AI, seviye vs değişim |
+| **Headlines** | Çekilen siber suç / AI başlıkları; site, yıl, tür filtresi ve Regex arama (`scraper.py` çalıştırıldıktan sonra) |
 
-| Dashboard | Haber başlıkları |
+| Dashboard | Haber siteleri |
 |---|---|
-| ![Dashboard](docs/screen_dashboard.png) | ![Haberler](docs/screen_news.png) |
+| ![Dashboard](docs/screen_dashboard.png) | ![Haber siteleri](docs/screen_news.png) |
+| **Kaynak karşılaştırma** | **AI & Cybercrime** |
+| ![Karşılaştırma](docs/screen_comparison.png) | ![AI](docs/screen_ai.png) |
 
 ---
 
@@ -118,15 +204,13 @@ Uygulama 7 sekmeden oluşur; üstteki filtre çubuğu (saldırı türü, şiddet
 
 | Konu | Nerede kullanıldı? |
 |---|---|
-| **Python** | Tüm proje |
-| **Tkinter (ttk)** | `main.py` – pencere, menü, sekmeler (Notebook), Treeview tabloları, Combobox, Scale, Toplevel detay penceresi, dosya diyalogları |
-| **File I/O & Excel** | CSV okuma/yazma, `openpyxl` ile çok sayfalı Excel raporları (`data_manager.py`, `main.py`) |
-| **Pandas** | Veri temizleme, tarih dönüşümleri, filtreleme maskeleri, `groupby`, `crosstab`, yıllık tablo (`data_manager.py`, `comparison.py`) |
-| **NumPy** | Risk skoru, ortalama/medyan/std/persentil, bootstrap ile veri uzatma, `corrcoef` korelasyon, büyüme oranı (`data_manager.py`, `extend_dataset.py`, `comparison.py`) |
-| **Matplotlib** | 14 grafik, `FigureCanvasTkAgg` ile Tkinter içine gömülü (`charts.py`) |
-| **Web Scraping / BeautifulSoup** | `requests` + `BeautifulSoup` ile The Hacker News ve Wikipedia (`scraper.py`) |
-| **Regex** | IP doğrulama, user-agent'tan tarayıcı/OS çıkarma, şehir/eyalet ayrıştırma, haber başlıklarını ve ihlal yöntemlerini sınıflandırma, tarih bulma, kullanıcı Regex araması |
-| **threading** | Web'den veri çekerken pencerenin donmaması için arka plan iş parçacığı |
+| **Tkinter (ttk)** | `main.py` – menü, sekmeler, Treeview tabloları, Combobox, Checkbutton, PanedWindow, Toplevel, dosya diyalogları |
+| **File I/O & Excel** | CSV okuma/yazma, iki HHS dosyasını birleştirme (`prepare_hhs.py`), `openpyxl` ile çok sayfalı Excel raporları |
+| **Pandas** | Temizleme, tarih dönüşümleri, filtre maskeleri, `groupby`, `crosstab`, `pd.cut`, yıllık birleşik tablo |
+| **NumPy** | Medyan/persentil, log10 dönüşümü, `corrcoef` korelasyon, `diff` ile trend çıkarma, `polyfit` regresyon, büyüme oranı |
+| **Matplotlib** | 22 grafik, `FigureCanvasTkAgg` ile Tkinter'a gömülü (`charts.py`) |
+| **Web Scraping / BeautifulSoup** | 10 haber sitesinin 2020–2025 makale listeleri `requests` ile indirilir, HTML başlıklar **BeautifulSoup** ile ayrıştırılır (`scraper.py`); arayüzde arka plan thread'i ile |
+| **Regex** | Siber suç / yapay zekâ başlıklarını sınıflandırma, ihlal türlerini gruplama, çok değerli hücreleri ayırma, kullanıcı Regex aramaları |
 
 ---
 
@@ -134,28 +218,28 @@ Uygulama 7 sekmeden oluşur; üstteki filtre çubuğu (saldırı türü, şiddet
 
 ```
 visual_project/
-├── main.py                 # Tkinter arayüzü (uygulamayı bu dosya başlatır)
-├── data_manager.py         # Veri yükleme, temizleme, filtreleme, istatistik, Excel dışa aktarma
-├── charts.py               # Tüm Matplotlib grafikleri
-├── comparison.py           # 3 kaynağı birleştiren analiz, korelasyon, otomatik bulgular
-├── scraper.py              # BeautifulSoup ile web scraping
-├── prepare_data.py         # 1. adım: 40.000 satırdan 10.000 satırlık örnek alma
-├── extend_dataset.py       # 2. adım: veri setini 2025 sonuna kadar sentetik uzatma
+├── main.py               # Tkinter arayüzü (uygulamayı başlatır)
+├── data_manager.py       # HHS verisi: yükleme, temizleme, filtreleme, istatistik, Excel
+├── comparison.py         # 4 kaynağı birleştirme, korelasyon, regresyon, otomatik bulgular
+├── charts.py             # Tüm Matplotlib grafikleri
+├── scraper.py            # BeautifulSoup ile web scraping
+├── prepare_hhs.py        # Ham HHS dosyalarını birleştirip data/hhs_breaches.csv üretir
 ├── requirements.txt
 ├── data/
-│   ├── cyber_attacks_10k.csv          # Kaggle örneklemi (2020 – Ekim 2023)
-│   ├── cyber_attacks_2020_2025.csv    # Uygulamanın kullandığı uzatılmış veri seti
-│   ├── official_ic3_stats.csv         # FBI IC3 2000–2025
-│   ├── news_headlines.csv             # The Hacker News başlıkları (önbellek)
-│   └── news_wiki_breaches.csv         # Wikipedia veri ihlalleri (önbellek)
-└── docs/                    # README görselleri
+│   ├── hhs_breaches.csv          # Temizlenmiş HHS verisi (8.087 ihlal)
+│   ├── official_ic3_stats.csv    # FBI IC3 2000–2025
+│   ├── ai_adoption.csv           # McKinsey yapay zekâ kullanımı 2017–2025
+│   ├── news_site_counts.csv      # 10 site × 6 yıl: toplam / siber suç / AI haber sayıları
+│   ├── news_titles.csv           # siber suç ve AI başlıkları (scraper.py çalışınca oluşur)
+│   └── raw/                      # HHS'ten indirilen ham CSV dosyaları
+└── docs/                 # README görselleri
 ```
 
 ---
 
 ## ▶️ Kurulum ve Çalıştırma
 
-**Gereksinim:** Python 3.10+ (Tkinter dahil olmalı; python.org kurulumunda hazır gelir. Homebrew kullanıyorsanız: `brew install python-tk`)
+**Gereksinim:** Python 3.10+ (Tkinter dahil; python.org kurulumunda hazır gelir. Homebrew: `brew install python-tk`)
 
 ```bash
 git clone https://github.com/efehakanyildiz/visual_project.git
@@ -164,37 +248,22 @@ pip install -r requirements.txt
 python main.py
 ```
 
-- Uygulama tüm verileri `data/` klasöründen okur, **internet olmadan da çalışır**.
-- Haberleri güncellemek için **3-Source Comparison → "Update news from web"** butonuna basın (≈25 sayfa, ~30 sn). Hata olursa önbellekteki veri korunur.
-- Haberleri terminalden güncellemek için: `python scraper.py`
-
-**Veri hazırlama adımları (isteğe bağlı, sonuç dosyaları zaten `data/` içinde):**
-```bash
-python prepare_data.py     # cybersecurity_attacks.csv (Kaggle, 18 MB) gerekir
-python extend_dataset.py
-```
-
----
-
-## 🔍 Yöntem Notları
-
-- **Sentetik uzatma:** Kaggle verisi 11 Ekim 2023'te bitiyor. `extend_dataset.py`, orijinal verideki günlük kayıt oranını (7,25 kayıt/gün) koruyarak mevcut satırlardan **bootstrap örnekleme** yapar; tarih, IP, port ve anomali skorlarını yeniden üretir. Böylece kategori oranları korunur. Her satırdaki `Data Source` sütunu kaydın orijinal mi üretilmiş mi olduğunu gösterir.
-- **Endeks (2020 = 100):** Birimleri farklı serileri (adet, milyar $) aynı grafikte karşılaştırmak için her seri 2020 değerine bölünüp 100 ile çarpıldı.
-- **Haber sınıflandırma:** Başlıklar `comparison.py` içindeki Regex kurallarıyla sırasıyla DDoS → Malware → Intrusion → Other olarak etiketlenir.
-- **Örnekleme:** The Hacker News'ten her çeyreğin son ~25 haberi alınır (6 yıl × 4 çeyrek = 24 sayfa, 401 başlık).
-- **Risk skoru:** `0,4 × (şiddet/3) + 0,4 × (anomali/100) + 0,2 × (Ignored ise 1)` → 0–100 arası.
+- Tüm veriler `data/` klasöründedir; uygulama **internet olmadan da çalışır**.
+- Haberleri yeniden çekmek için: **News Sites → "Update news from web"** veya terminalde `python scraper.py` (~1.300 sayfa, 10–15 dk).
+- HHS verisini ham dosyalardan yeniden üretmek için: `python prepare_hhs.py`.
 
 ---
 
 ## 📚 Kaynaklar
 
-- Kaggle – *Cyber Security Attacks* veri seti (sentetik, 40.000 kayıt)
-- FBI Internet Crime Complaint Center (IC3) – Yıllık Internet Crime Report'lar (2001–2025): https://www.ic3.gov
-- The Hacker News – https://thehackernews.com
-- Wikipedia – *List of data breaches*: https://en.wikipedia.org/wiki/List_of_data_breaches
+- U.S. HHS Office for Civil Rights – Breach Portal: https://ocrportal.hhs.gov/ocr/breach/breach_report.jsf
+- Kaggle – *HHS Health Data Breaches 2009 to 2026* (CC0): https://www.kaggle.com/datasets/suesue88/hhs-health-data-breaches-2009-to-2026
+- FBI Internet Crime Complaint Center (IC3) – Annual Internet Crime Reports: https://www.ic3.gov
+- McKinsey & Company – *The State of AI* (2021–2025)
+- 10 haber sitesi: SecurityWeek, Security Affairs, DataBreaches.net, HackRead, CyberScoop, IT Security Guru, CSO Online, HIPAA Journal, TechCrunch, SiliconANGLE
 
 ---
 
 ## 🤖 Yapay Zekâ Kullanımı
 
-Bu projenin geliştirilmesinde yapay zekâ araçlarından (Claude) yararlanılmıştır. Kullanım ayrıntıları ders kapsamında teslim edilen **AI Usage Report** belgesinde raporlanmıştır.
+Bu projenin geliştirilmesinde yapay zekâ araçlarından (Claude) yararlanılmıştır. Ayrıntılar ders kapsamında teslim edilen **AI Usage Report** belgesindedir.
