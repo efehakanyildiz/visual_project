@@ -57,6 +57,7 @@ class Comparison:
         self.reload()
 
     def reload(self):
+        self.__dict__.pop("_monthly", None)
         self.official = pd.read_csv(OFFICIAL_FILE)
         self.ai = pd.read_csv(AI_FILE)
         self.news = pd.read_csv(NEWS_COUNTS_FILE)
@@ -137,6 +138,13 @@ class Comparison:
         """scikit-learn LinearRegression forecast for 2026-2028 (see forecast.py)."""
         from forecast import forecast_table
         return forecast_table(self.table, self.FORECAST_SERIES)
+
+    def monthly_forecast(self):
+        """Random Forest monthly forecast of HHS hacking breaches (cached, see forecast.py)."""
+        if not hasattr(self, "_monthly"):
+            from forecast import monthly_forecast
+            self._monthly = monthly_forecast(self.dm.df)
+        return self._monthly
 
     # ------------------------------------------------------ correlations
     def correlation_matrix(self):

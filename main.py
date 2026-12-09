@@ -301,6 +301,11 @@ class CyberGuardApp(tk.Tk):
                    comp.scaled_table().to_string() +
                    "\n\nML FORECAST 2026-2028 (scikit-learn LinearRegression, trained on 2020-2025)\n\n" +
                    comp.forecast()[0].to_string() + "\n\n" + comp.forecast()[1].to_string() +
+                   "\n\nRANDOM FOREST - HHS HACKING BREACHES (monthly model, 12 lag months + month)\n" +
+                   f"   Test on 2025: MAE = {comp.monthly_forecast()['mae_2025']:.1f} breaches per month\n" +
+                   "   Yearly totals: " + ", ".join(f"{y}: {v:.0f}" for y, v in comp.monthly_forecast()["yearly"].items()) +
+                   "\n   Note: a Random Forest cannot go above the values it saw in training,\n"
+                   "   so it shows a flat level; Linear Regression continues the trend." +
                    "\n\nRAW VALUES\n\n" +
                    comp.table.loc[2020:2025, ["AI Adoption %", "GenAI Adoption %", "AI in Cyber News %",
                                               "News Cybercrime Share %", "HHS Hacking Breaches",

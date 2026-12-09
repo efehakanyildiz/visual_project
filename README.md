@@ -183,6 +183,21 @@ Her panelde arka plandaki mor alan yapay zekâ kullanımı (sağ eksen, %), çiz
 
 \* Yüzdeler en fazla %100 olabileceği için sınırlandı. R², çizginin geçmiş veriye ne kadar uyduğunu gösterir (1 = mükemmel). **Uyarı:** Model yalnızca 6 yıllık veriyle eğitildi ve trendin aynen süreceğini varsayar; sonuçlar kaba bir tahmindir. Haberlerdeki siber suç payı için uyum zayıftır (R² = 0,19), bu yüzden o tahmin güvenilir değildir.
 
+#### Random Forest ile aylık tahmin (HHS)
+
+![Random Forest](docs/chart_hhs_rf_forecast.png)
+
+HHS verisi tarih bazlı olduğu için aylara bölünebiliyor (2010–2025, ~190 ay). Bu, daha güçlü bir modele yetecek kadar veri demek. `RandomForestRegressor` her ayın hacking ihlali sayısını **önceki 12 aya ve ayın kendisine** bakarak tahmin etmeyi öğreniyor; ileriki aylar, her tahmin bir sonrakinin girdisi olacak şekilde zincirleme tahmin ediliyor.
+
+| | 2026 | 2027 | 2028 |
+|---|---:|---:|---:|
+| Random Forest (aylık model) | 604 | 598 | 598 |
+| Lineer regresyon (yıllık model) | 696 | 731 | 766 |
+
+- **Test:** Model 2024'e kadar eğitilip 2025 tahmin ettirildiğinde aylık ortalama hata (MAE) **10,5 ihlal**.
+- **Gerçek 2026:** Ocak–Eylül 2026'da **517** hacking ihlali bildirildi (HHS raporları gecikmeli eklediği için bu sayı daha da artacak); bu tempo yılı ~690 ile kapatır, yani şimdilik **lineer modele daha yakın**.
+- **Ders:** Random Forest mevsimsel dalgalanmayı yakalıyor ama eğitimde gördüğü değerlerin üstüne çıkamadığı için **artan bir trendi uzatamıyor**; lineer regresyon ise trendi sürdürüyor. Az veride basit model, çok veride güçlü model; ama hangisinin daha iyi olduğunu veri gösteriyor.
+
 ### 🧾 Korelasyon ≠ Nedensellik
 
 ![Seviye vs değişim](docs/chart_ai_levels_changes.png)
@@ -206,7 +221,7 @@ Ham yıllık değerlerdeki yüksek korelasyon (ort. **+0,82**) büyük ölçüde
 | **Charts** | 8 HHS grafiği |
 | **News Sites** | 10 sitenin analizi: site bazında yığılmış grafik, 2020→2025 değişim, ısı haritası, siber suç payı; **"Update news from web"** |
 | **Source Comparison** | Haber vs HHS vs IC3, HHS vs IC3 (2010–2025), IC3 2000–2025, korelasyon matrisi |
-| **AI & Cybercrime** | 7 grafik + otomatik bulgular: 2026–2028 tahmini (scikit-learn), gerçek yüzdeler (kesikli tahminli), trend şekilleri (0–100), 4 panel, 2020→2025 yolu, haberlerin içinde AI, seviye vs değişim |
+| **AI & Cybercrime** | 8 grafik + otomatik bulgular: 2026–2028 tahmini (LinearRegression), HHS aylık tahmini (Random Forest vs lineer), gerçek yüzdeler (kesikli tahminli), trend şekilleri (0–100), 4 panel, 2020→2025 yolu, haberlerin içinde AI, seviye vs değişim |
 | **Headlines** | Çekilen siber suç / AI başlıkları; site, yıl, tür filtresi ve Regex arama (`scraper.py` çalıştırıldıktan sonra) |
 
 | Dashboard | Haber siteleri |
@@ -225,9 +240,9 @@ Ham yıllık değerlerdeki yüksek korelasyon (ort. **+0,82**) büyük ölçüde
 | **File I/O & Excel** | CSV okuma/yazma, iki HHS dosyasını birleştirme (`prepare_hhs.py`), `openpyxl` ile çok sayfalı Excel raporları |
 | **Pandas** | Temizleme, tarih dönüşümleri, filtre maskeleri, `groupby`, `crosstab`, `pd.cut`, yıllık birleşik tablo |
 | **NumPy** | Medyan/persentil, log10 dönüşümü, `corrcoef` korelasyon, `diff` ile trend çıkarma, `polyfit` regresyon, büyüme oranı |
-| **Matplotlib** | 23 grafik, `FigureCanvasTkAgg` ile Tkinter'a gömülü (`charts.py`) |
+| **Matplotlib** | 24 grafik, `FigureCanvasTkAgg` ile Tkinter'a gömülü (`charts.py`) |
 | **Web Scraping / BeautifulSoup** | 10 haber sitesinin 2020–2025 makale listeleri `requests` ile indirilir, HTML başlıklar **BeautifulSoup** ile ayrıştırılır (`scraper.py`); arayüzde arka plan thread'i ile |
-| **scikit-learn** | `forecast.py` – LinearRegression ile 2026–2028 tahmini, `r2_score` ile model uyumu |
+| **scikit-learn** | `forecast.py` – LinearRegression ile yıllık 2026–2028 tahmini (`r2_score`), RandomForestRegressor ile HHS aylık tahmini (`mean_absolute_error` ile test) |
 | **Regex** | Siber suç / yapay zekâ başlıklarını sınıflandırma, ihlal türlerini gruplama, çok değerli hücreleri ayırma, kullanıcı Regex aramaları |
 
 ---

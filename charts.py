@@ -506,8 +506,40 @@ def ai_forecast(ax, comp):
     ax.grid(alpha=0.3)
 
 
+def hhs_monthly_forecast(ax, comp):
+    """HHS hacking breaches per month: Random Forest forecast vs Linear Regression forecast."""
+    r = comp.monthly_forecast()
+    hist = r["history"]["2018-01":]
+    x_hist = hist.index.to_timestamp()
+    ax.plot(x_hist, hist.values, color=COLORS[1], linewidth=0.8, alpha=0.5, label="Actual per month (HHS)")
+    ax.plot(x_hist, hist.rolling(12).mean().values, color=COLORS[1], linewidth=2.2, label="Actual, 12-month average")
+    test = r["test_2025"]
+    ax.plot(test.index.to_timestamp(), test.values, color="#555555", linestyle=":", linewidth=1.8,
+            label=f"RF test on 2025 (MAE = {r['mae_2025']:.1f} per month)")
+    fc = r["forecast"]
+    ax.plot(fc.index.to_timestamp(), fc.values, color=COLORS[0], linestyle="--", linewidth=2,
+            label="Random Forest forecast (monthly)")
+    preds, _ = comp.forecast()
+    for year, total in preds["HHS Hacking Breaches"].items():
+        ax.hlines(total / 12, pd.Timestamp(f"{year}-01-01"), pd.Timestamp(f"{year}-12-31"),
+                  color=COLORS[3], linewidth=2.5, linestyles="--",
+                  label="Linear Regression forecast (yearly / 12)" if year == 2026 else None)
+    a26 = r["actual_2026"]
+    ax.scatter(a26.index.to_timestamp(), a26.values, color="black", s=18, zorder=4,
+               label="Real 2026 months (reports still arriving)")
+    ax.axvspan(pd.Timestamp("2026-01-01"), pd.Timestamp("2028-12-31"), color="gray", alpha=0.08)
+    yearly = r["yearly"]
+    ax.set_title(f"HHS Hacking Breaches per Month - Forecast 2026-2028\n"
+                 f"RF yearly: {', '.join(f'{y}: {v:.0f}' for y, v in yearly.items())}   |   Linear yearly: "
+                 f"{', '.join(f'{y}: {v:.0f}' for y, v in preds['HHS Hacking Breaches'].items())}", fontsize=9)
+    ax.set_ylabel("Hacking breaches per month")
+    ax.legend(fontsize=7, loc="upper left")
+    ax.grid(alpha=0.3)
+
+
 AI_CHARTS = {
     "Forecast 2026-2028 (scikit-learn)": ai_forecast,
+    "HHS Monthly Forecast (Random Forest vs Linear)": hhs_monthly_forecast,
     "AI and Cybercrime as Real Percentages": ai_percentages,
     "Trend Shapes (each series scaled 0-100)": ai_trend_shapes,
     "AI Behind Every Series (4 panels)": ai_small_multiples,
