@@ -507,7 +507,11 @@ class CyberGuardApp(tk.Tk):
         path = filedialog.asksaveasfilename(defaultextension=".xlsx", filetypes=[("Excel file", "*.xlsx")],
                                             initialfile="hhs_breach_report.xlsx")
         if path:
-            self.data.export_to_excel(path)
+            try:
+                self.data.export_to_excel(path)
+            except Exception as error:
+                messagebox.showerror("Export failed", f"The file could not be saved:\n{error}")
+                return
             self.status_var.set(f"Excel report saved: {path}")
             messagebox.showinfo("Exported", f"{len(self.data.filtered):,} breaches and summary sheets saved to:\n{path}")
 
@@ -518,7 +522,11 @@ class CyberGuardApp(tk.Tk):
         path = filedialog.asksaveasfilename(defaultextension=".csv", filetypes=[("CSV file", "*.csv")],
                                             initialfile="filtered_breaches.csv")
         if path:
-            self.data.export_to_csv(path)
+            try:
+                self.data.export_to_csv(path)
+            except Exception as error:
+                messagebox.showerror("Export failed", f"The file could not be saved:\n{error}")
+                return
             self.status_var.set(f"CSV saved: {path}")
 
     def export_comparison(self):
@@ -527,6 +535,15 @@ class CyberGuardApp(tk.Tk):
         if not path:
             return
         comp = self.comparison
+        try:
+            self._write_comparison(path, comp)
+        except Exception as error:
+            messagebox.showerror("Export failed", f"The file could not be saved:\n{error}")
+            return
+        self.status_var.set(f"Comparison exported: {path}")
+        messagebox.showinfo("Exported", f"Comparison workbook saved to:\n{path}")
+
+    def _write_comparison(self, path, comp):
         with pd.ExcelWriter(path, engine="openpyxl") as writer:
             comp.table.to_excel(writer, sheet_name="Yearly Table")
             comp.correlation_matrix().to_excel(writer, sheet_name="Correlations")
@@ -539,8 +556,6 @@ class CyberGuardApp(tk.Tk):
             comp.growth_table().to_excel(writer, sheet_name="Growth Index 2020=100")
             comp.scaled_table().to_excel(writer, sheet_name="Trend Shapes 0-100")
             comp.forecast()[0].to_excel(writer, sheet_name="Forecast 2026-2028")
-        self.status_var.set(f"Comparison exported: {path}")
-        messagebox.showinfo("Exported", f"Comparison workbook saved to:\n{path}")
 
     # ------------------------------------------------------ web scraping
     def update_news(self):

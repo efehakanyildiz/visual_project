@@ -14,6 +14,10 @@ import re
 import numpy as np
 import pandas as pd
 
+# Regex for invisible control characters (e.g. \x0b) that some HHS names contain.
+# Excel files cannot store them, so they are removed while loading.
+CONTROL_CHARS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
+
 # Regex used to split multi-value cells such as "Email, Network Server"
 SPLIT_PATTERN = re.compile(r"\s*,\s*")
 
@@ -76,7 +80,9 @@ class DataManager:
         df["Individuals Affected"] = pd.to_numeric(df["Individuals Affected"], errors="coerce").fillna(0).astype(int)
         for col in ["Name of Covered Entity", "State", "Covered Entity Type", "Type of Breach",
                     "Location of Breached Information"]:
-            df[col] = df[col].fillna("Unknown").astype(str).str.strip()
+            df[col] = df[col].fillna("Unknown").astype(str).str.replace(CONTROL_CHARS, "", regex=True).str.strip()
+        if "Web Description" in df.columns:
+            df["Web Description"] = df["Web Description"].astype("string").str.replace(CONTROL_CHARS, "", regex=True)
 
         # Regex based helper columns
         df["Breach Category"] = df["Type of Breach"].apply(breach_category)
