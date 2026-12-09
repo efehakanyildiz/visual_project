@@ -170,7 +170,7 @@ Her panelde arka plandaki mor alan yapay zekâ kullanımı (sağ eksen, %), çiz
 
 ![Tahmin](docs/chart_ai_forecast.png)
 
-`forecast.py`, scikit-learn'ün **LinearRegression** modeliyle her seri için 2020–2025 verisine bir trend çizgisi uydurur (`değer = a × yıl + b`) ve 2026–2028'i tahmin eder. Grafiklerde tahminler **kesikli çizgi** ile gösterilir.
+`forecast.py`, scikit-learn'ün **LinearRegression** modeliyle her seri için 2020–2025 verisine bir trend çizgisi uydurur (`değer = a × yıl + b`) ve 2026–2028'i tahmin eder. Grafiklerde lineer tahminler **kesikli çizgi**, HHS için ayrıca eğitilen Random Forest tahmini (aşağıda) **noktalı-kesikli mavi çizgi** ile gösterilir: lineer model hastane hacklemelerinin 2028'de 2020'nin 1,68 katına çıkacağını öngörürken, Random Forest 1,31 katında sabit kalacağını öngörüyor.
 
 | Tahmin | 2025 (gerçek) | 2026 | 2027 | 2028 | R² |
 |---|---:|---:|---:|---:|---:|

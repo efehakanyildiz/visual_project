@@ -490,15 +490,25 @@ def ai_forecast(ax, comp):
         future = preds[col] / base * 100
         color = SERIES_COLORS[col]
         ax.plot(actual.index, actual.values, marker="o", linewidth=2.2, color=color,
-                label=f"{col}  (R2 = {quality.loc[col, 'R2 (fit 2020-2025)']:.2f})")
+                label=f"{col} - Linear  (R2 = {quality.loc[col, 'R2 (fit 2020-2025)']:.2f})")
         ax.plot([2025] + list(future.index), [actual.iloc[-1]] + list(future.values), linestyle="--",
                 marker="o", markerfacecolor="white", linewidth=2, color=color)
         ax.annotate(f"{future.iloc[-1]:.0f}", (2028, future.iloc[-1]), textcoords="offset points",
                     xytext=(6, 0), fontsize=8, color=color)
+    # Random Forest (monthly model) for HHS, summed per year, on the same index scale
+    rf = comp.monthly_forecast()["yearly"]
+    base = t["HHS Hacking Breaches"].iloc[0]
+    rf_idx = rf / base * 100
+    last = t["HHS Hacking Breaches"].iloc[-1] / base * 100
+    ax.plot([2025] + list(rf_idx.index), [last] + list(rf_idx.values), linestyle="-.", marker="s",
+            markerfacecolor="white", linewidth=2, color="#2a6fdb", label="HHS Hacking Breaches - Random Forest")
+    ax.annotate(f"{rf_idx.iloc[-1]:.0f}", (2028, rf_idx.iloc[-1]), textcoords="offset points",
+                xytext=(6, -8), fontsize=8, color="#2a6fdb")
     ax.axvspan(2025.5, 2028.5, color="gray", alpha=0.08)
-    ax.text(2027, ax.get_ylim()[1] * 0.95, "forecast (Linear Regression)", ha="center", fontsize=8, color="gray")
+    ax.text(2027, ax.get_ylim()[1] * 0.95, "forecast", ha="center", fontsize=8, color="gray")
     ax.axhline(100, color="gray", linestyle=":", linewidth=0.8)
-    ax.set_title("Forecast 2026-2028 with scikit-learn (index, 2020 = 100)")
+    ax.set_title("Forecast 2026-2028: Linear Regression (dashed) vs Random Forest (dash-dot)\n(index, 2020 = 100)",
+                 fontsize=10)
     ax.set_xlabel("Year")
     _year_axis(ax)
     ax.set_ylabel("Index (2020 = 100)")
