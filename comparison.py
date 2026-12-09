@@ -135,14 +135,21 @@ class Comparison:
                        "HHS Hacking Share %", "HHS Hacking Breaches", "IC3 Complaints", "IC3 Losses (B$)"]
 
     def forecast(self):
-        """scikit-learn LinearRegression forecast for 2026-2028 (see forecast.py)."""
-        from forecast import forecast_table
+        """scikit-learn LinearRegression forecast for 2026-2028 (see forecast.py).
+        Returns (None, None) if scikit-learn is not installed, so the app still works."""
+        try:
+            from forecast import forecast_table
+        except ImportError:
+            return None, None
         return forecast_table(self.table, self.FORECAST_SERIES)
 
     def monthly_forecast(self):
         """Random Forest monthly forecast of HHS hacking breaches (cached, see forecast.py)."""
         if not hasattr(self, "_monthly"):
-            from forecast import monthly_forecast
+            try:
+                from forecast import monthly_forecast
+            except ImportError:
+                return None
             self._monthly = monthly_forecast(self.dm.df)
         return self._monthly
 

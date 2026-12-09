@@ -337,6 +337,8 @@ def ai_percentages(ax, comp):
     colors = {"AI Adoption %": "#8e5ad7", "GenAI Adoption %": "#b07cc6", "HHS Hacking Share %": "#e4572e",
               "News Cybercrime Share %": "#2a6fdb", "AI in Cyber News %": "#c39bd3"}
     preds, _ = comp.forecast()
+    if preds is None:                                  # scikit-learn missing -> no dashed forecast
+        preds = pd.DataFrame()
     for col, label, ls, lw in series:
         s_ = t[col].dropna()
         ax.plot(s_.index, s_.values, linestyle=ls, linewidth=lw, marker="o", color=colors[col], label=label)
@@ -482,6 +484,8 @@ def ai_levels_vs_changes(ax, comp):
 def ai_forecast(ax, comp):
     """Actual 2020-2025 (solid) and scikit-learn LinearRegression forecast 2026-2028 (dashed)."""
     preds, quality = comp.forecast()
+    if preds is None:
+        return _empty(ax, "scikit-learn is not installed.\nRun: pip install -r requirements.txt")
     t = comp.table.loc[2020:2025]
     cols = ["HHS Hacking Breaches", "IC3 Complaints", "IC3 Losses (B$)"]
     for col in cols:
@@ -519,6 +523,8 @@ def ai_forecast(ax, comp):
 def hhs_monthly_forecast(ax, comp):
     """HHS hacking breaches per month: Random Forest forecast vs Linear Regression forecast."""
     r = comp.monthly_forecast()
+    if r is None:
+        return _empty(ax, "scikit-learn is not installed.\nRun: pip install -r requirements.txt")
     hist = r["history"]["2018-01":]
     x_hist = hist.index.to_timestamp()
     ax.plot(x_hist, hist.values, color=COLORS[1], linewidth=0.8, alpha=0.5, label="Actual per month (HHS)")

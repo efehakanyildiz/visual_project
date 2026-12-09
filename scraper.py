@@ -19,7 +19,11 @@ Output (cache files read by the application):
   data/news_site_counts.csv   - per site and year: total / cybercrime / AI / both
   data/news_titles.csv        - every cybercrime or AI headline (for searching)
 
+It also contains scrape_live_headlines(): classic HTML scraping of today's
+headlines from The Hacker News home page with BeautifulSoup (a few seconds).
+
 Usage:  python scraper.py          (about 1,300 pages - may take 10-15 minutes)
+        python scraper.py live     (today's headlines only, a few seconds)
 """
 
 import os
@@ -58,6 +62,7 @@ CYBER_PATTERN = re.compile(
     r"cyber ?crime|cyber-?criminal|cyber-?attack|ransomware|\bhack(?!athon)|breach|malware|"
     r"phishing|scam|fraud|\bddos\b|extortion|data leak|leaked|botnet|spyware|trojan|exploit|"
     r"zero-day|0-day|stolen|stealer|backdoor|threat actor", re.I)
+# note: the same rules are used for the yearly counts and the live headlines
 AI_PATTERN = re.compile(
     r"\bAI\b|artificial intelligence|\bLLMs?\b|ChatGPT|\bGPT|generative|deepfake|"
     r"machine learning|chatbot|agentic|Copilot|Gemini|OpenAI", re.I)
@@ -114,6 +119,39 @@ def scrape_site(name, host, site_type, progress=None, delay=0.2):
     return counts, titles
 
 
+# ------------------------------------------------------------------
+# CLASSIC HTML SCRAPING with BeautifulSoup (live headlines of today)
+# ------------------------------------------------------------------
+LIVE_URL = "https://thehackernews.com/"
+DATE_PATTERN = re.compile(r"[A-Z][a-z]{2} \d{1,2}, \d{4}")        # e.g. "Dec 09, 2026"
+
+
+def scrape_live_headlines(url=LIVE_URL):
+    """
+    Download the HTML home page of The Hacker News and read the newest articles:
+      requests      -> download the page
+      BeautifulSoup -> find every article box (div.body-post), its headline
+                       (h2.home-title) and its date (.h-datetime)
+      Regex         -> cut the date out of the text and classify the headline
+    """
+    response = requests.get(url, headers=HEADERS, timeout=20)
+    response.raise_for_status()
+    soup = BeautifulSoup(response.text, "html.parser")
+    rows = []
+    for post in soup.select("div.body-post"):
+        title_tag = post.select_one("h2.home-title")
+        date_tag = post.select_one(".h-datetime")
+        if title_tag is None or date_tag is None:        # adverts have no date
+            continue
+        date = DATE_PATTERN.search(date_tag.get_text())
+        title = title_tag.get_text(strip=True)
+        link = post.select_one("a.story-link")
+        rows.append({"Site": "The Hacker News (live)", "Date": date.group() if date else "",
+                     "Cybercrime": bool(CYBER_PATTERN.search(title)), "AI": bool(AI_PATTERN.search(title)),
+                     "Headline": title, "Link": link["href"] if link else ""})
+    return pd.DataFrame(rows)
+
+
 def update_all(progress=None):
     """Scrape all 10 sites and overwrite the cache files."""
     all_counts, all_titles = [], []
@@ -130,6 +168,13 @@ def update_all(progress=None):
 
 
 if __name__ == "__main__":
+    import sys
+    if len(sys.argv) > 1 and sys.argv[1] == "live":
+        live = scrape_live_headlines()
+        for _, r in live.iterrows():
+            tags = ("CYBER " if r["Cybercrime"] else "") + ("AI" if r["AI"] else "")
+            print(f"{r['Date']:13} {tags:9} {r['Headline']}")
+        sys.exit()
     n_rows, n_titles = update_all(progress=print)
     print(f"Saved {n_rows} site-year rows -> {COUNTS_FILE}")
     print(f"Saved {n_titles} cybercrime/AI headlines -> {TITLES_FILE}")

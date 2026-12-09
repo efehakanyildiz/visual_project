@@ -282,6 +282,20 @@ class CyberGuardApp(tk.Tk):
         setattr(self, f"{key}_text", text)
         setattr(self, f"{key}_chart_var", var)
 
+    def forecast_text(self):
+        comp = self.comparison
+        preds, quality = comp.forecast()
+        if preds is None:
+            return "ML FORECAST: scikit-learn is not installed (pip install -r requirements.txt)."
+        monthly = comp.monthly_forecast()
+        return ("ML FORECAST 2026-2028 (scikit-learn LinearRegression, trained on 2020-2025)\n\n" +
+                preds.to_string() + "\n\n" + quality.to_string() +
+                "\n\nRANDOM FOREST - HHS HACKING BREACHES (monthly model, 12 lag months + month)\n" +
+                f"   Test on 2025: MAE = {monthly['mae_2025']:.1f} breaches per month\n" +
+                "   Yearly totals: " + ", ".join(f"{y}: {v:.0f}" for y, v in monthly["yearly"].items()) +
+                "\n   Note: a Random Forest cannot go above the values it saw in training,\n"
+                "   so it shows a flat level; Linear Regression continues the trend.")
+
     def refresh_analysis(self):
         comp = self.comparison
         news_text = ("CYBERCRIME ARTICLES PER SITE AND YEAR\n\n" + comp.site_pivot().to_string() +
@@ -299,13 +313,7 @@ class CyberGuardApp(tk.Tk):
                    comp.growth_table().to_string() +
                    "\n\nTREND SHAPES (0 = lowest year, 100 = highest year of each series)\n\n" +
                    comp.scaled_table().to_string() +
-                   "\n\nML FORECAST 2026-2028 (scikit-learn LinearRegression, trained on 2020-2025)\n\n" +
-                   comp.forecast()[0].to_string() + "\n\n" + comp.forecast()[1].to_string() +
-                   "\n\nRANDOM FOREST - HHS HACKING BREACHES (monthly model, 12 lag months + month)\n" +
-                   f"   Test on 2025: MAE = {comp.monthly_forecast()['mae_2025']:.1f} breaches per month\n" +
-                   "   Yearly totals: " + ", ".join(f"{y}: {v:.0f}" for y, v in comp.monthly_forecast()["yearly"].items()) +
-                   "\n   Note: a Random Forest cannot go above the values it saw in training,\n"
-                   "   so it shows a flat level; Linear Regression continues the trend." +
+                   "\n\n" + self.forecast_text() +
                    "\n\nRAW VALUES\n\n" +
                    comp.table.loc[2020:2025, ["AI Adoption %", "GenAI Adoption %", "AI in Cyber News %",
                                               "News Cybercrime Share %", "HHS Hacking Breaches",
@@ -349,12 +357,36 @@ class CyberGuardApp(tk.Tk):
         entry.pack(side="left", padx=6)
         entry.bind("<Return>", lambda e: self.fill_news_table())
         ttk.Button(top, text="Search", command=self.fill_news_table).pack(side="left")
+        ttk.Button(top, text="Live headlines (BeautifulSoup)", command=self.load_live_headlines).pack(side="left", padx=8)
         self.news_info_var = tk.StringVar()
         ttk.Label(top, textvariable=self.news_info_var).pack(side="right")
         self.news_tree = self._make_table(tab, ["Date", "Site", "Cyber", "AI", "Headline"], [90, 120, 45, 35, 800])
         ttk.Label(tab, foreground="gray", text=(
             "Headlines downloaded by scraper.py (requests + BeautifulSoup) and classified with Regex. "
             "Try: ransom|extortion   or   deepfake")).pack(anchor="w", pady=(4, 0))
+
+    def load_live_headlines(self):
+        """Classic HTML scraping of today's headlines (scraper.scrape_live_headlines) in a thread."""
+        self.status_var.set("Downloading today's headlines from thehackernews.com (BeautifulSoup)...")
+
+        def worker():
+            try:
+                live = scraper.scrape_live_headlines()
+                self.after(0, lambda: self._show_live(live))
+            except Exception as error:
+                message = str(error)
+                self.after(0, lambda: messagebox.showerror("Live headlines", f"Could not download the page:\n{message}"))
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _show_live(self, live):
+        self.news_tree.delete(*self.news_tree.get_children())
+        for _, row in live.iterrows():
+            self.news_tree.insert("", "end", values=(row["Date"], row["Site"], "yes" if row["Cybercrime"] else "",
+                                                     "yes" if row["AI"] else "", row["Headline"]))
+        n_cyber, n_ai = int(live["Cybercrime"].sum()), int(live["AI"].sum())
+        self.news_info_var.set(f"LIVE: {len(live)} headlines - {n_cyber} cybercrime, {n_ai} AI")
+        self.status_var.set("Live headlines scraped with requests + BeautifulSoup + Regex")
 
     def fill_news_table(self):
         self.news_tree.delete(*self.news_tree.get_children())
@@ -555,7 +587,8 @@ class CyberGuardApp(tk.Tk):
             comp.percent_table().to_excel(writer, sheet_name="Percentages")
             comp.growth_table().to_excel(writer, sheet_name="Growth Index 2020=100")
             comp.scaled_table().to_excel(writer, sheet_name="Trend Shapes 0-100")
-            comp.forecast()[0].to_excel(writer, sheet_name="Forecast 2026-2028")
+            if comp.forecast()[0] is not None:
+                comp.forecast()[0].to_excel(writer, sheet_name="Forecast 2026-2028")
 
     # ------------------------------------------------------ web scraping
     def update_news(self):
