@@ -1,0 +1,498 @@
+Year,Organization Type,Method
+2026,immigration,Whistleblowing
+2024,police,hacked
+2024,Local Transport authority,hacked
+2022,various,poor security
+2022,government,CDCR denies any wrongdoing
+2023,government,hacked by pwn0001
+2015,government,accidentally published
+2019,academic,hacked
+2024,academic,hacked
+2023,government,data leak due to security vulnerabilities
+2024,public broadcasting,hacked
+2023,government,ransomware
+2008,Politics,
+2007,healthcare,lost / stolen media
+2024,healthcare,cyber attack
+2019,government,hacked
+2012,government,lost / stolen media
+2017,malware tools,internal job
+2010,healthcare,lost / stolen computer
+2023,bureau,poor security
+2018,healthcare,hacked
+2017,"government, military",hacked
+2016,political,hacked
+2016,government,poor security
+2023,Government,hacked and published
+2023,Government,leaked and published
+2007,government,lost / stolen media
+2019,government,poor security / misconfigured server
+2010,government,inside job
+2024,government,unknown
+2014,financial,hacked
+2016,law enforcement,hacked
+2026,employee data,hacked
+2010,financial,hacked
+2013,government,lost / stolen computer
+2020,personal and demographic data,Poor security
+2012,government,hacked
+2019,healthcare,poor security
+2021,healthcare,unknown
+2017,transport,lost / stolen media
+2015,financial,hacked
+2015,special public corporation,hacked
+2008,government,accidentally published
+2013,academic,hacked
+2011,government,hacked with a trojan
+2012,"government, healthcare",hacked
+2008,government,hacked
+2019,government,misconfigured server
+2022,government,unsecured database
+2019,healthcare,poor security/inside job
+2020,healthcare,poor security
+2008,government,accidentally published
+2015,government,hacked
+2012,government,accidentally published
+2016,telecom,inside job
+2010,academic,hacked
+2011,government,hacked
+2021,,
+2017,,
+2016,government,hacked
+2023,government,poor security
+2010,healthcare,hacked
+2018,government,poor security
+2022,aerospace,hacked by v0g3lsec
+2015,government,inside job
+2011,government,hacked
+2020,government,hacked
+2008,government,lost / stolen media
+2013,government,hacked
+2012,healthcare,inside job
+2008,academic,lost / stolen computer
+2011,government,accidentally published
+2012,government,hacked
+2023,government,hacked third party service
+2007,government,inside job
+2011,"military, healthcare",lost / stolen computer
+2008,government,lost / stolen media
+2008,government,lost / stolen media
+2009,government,
+2007,government,lost / stolen media
+2019,international,hacked
+2021,international,hacked
+2009,academic,hacked
+2016,academic,hacked
+2014,academic,hacked
+2016,academic,hacked
+2008,academic,lost / stolen computer
+2008,academic,lost / stolen media
+2011,academic,hacked
+2019,academic,hacked
+2018,government,poor security
+2011,military,accidentally published
+2010,government,inside job
+2009,military,lost / stolen media
+2006,"government, military",lost / stolen computer
+2013,,Insider
+2020,"government, military",hacked
+2011,government,accidentally published
+2009,military,lost / stolen media
+2010,military,inside job
+2009,military,lost / stolen computer
+2009,healthcare,hacked
+2013,government,hacked
+2010,academic,accidentally published
+2020,financial,accidentally published
+2023,,hacked
+2025,financial,hacked
+2025,financial,hacked
+2022,various,poor security
+2015,healthcare,hacked
+2023,consumer genetics,credential stuffing
+2020,social network,hacked
+2020,healthcare,poor security
+2007,,
+2013,tech,hacked
+2019,tech,poor security
+2024,security,accessing certain databases containing customer information
+2017,healthcare,lost / stolen media
+2018,advertising,hacked
+2013,healthcare,lost / stolen media
+2019,telecommunications,poor security
+2018,transport,hacked
+2021,transport,hacked
+2019,online,accidentally published
+2005,financial,lost / stolen media
+2005,financial,stolen laptop
+2021,genealogy,poor security
+2020,gaming,hacked
+2021,healthcare,hacked
+2015,healthcare,hacked
+2004,web,inside job
+2006,web,accidentally published
+2014,web,hacked
+2018,"tech, marketing",poor security
+2014,"tech, cloud storage",
+2021,"tech, retail",accidentally published
+2013,tech,hacked
+2021,healthcare,poor security
+2024,healthcare,hacked
+2015,dating,hacked
+2008,telecoms,lost / stolen computer
+2010,telecoms,hacked
+2021,telecoms,unknown
+2024,telecoms,hacked third party service
+2021,dating,hacked
+2008,web,hacked
+2026,digital identity protection,hacked (phishing of employee)
+2026,learning management system,hacked
+2022,healthcare,ransomware attack
+2016,non-profit,accidentally published
+2006,financial,poor security
+2009,healthcare,lost / stolen computer
+2015,retail,hacked
+2008,financial,lost box of data tapes
+2005,financial,lost / stolen media
+2012,retail,hacked
+2017,telecoms,poor security
+2018,telecoms,hacked
+2024,telecoms,data leak (12 Nov breachforums)
+2014,educational services,hacked
+2010,gambling,hacked
+2011,gaming,hacked
+2018,gaming,accidentally published
+2020,gambling,unknown
+2018,gaming,hacked
+2012,gaming,hacked
+2009,healthcare,lost / stolen media
+2018,financial,poor security
+2006,transport,Lost/Stolen Device
+2018,transport,hacked
+2015,transport,hacked
+2023,sports,hacked
+2019,web,hacked
+2020,gaming,hacked
+2019,financial,unsecured S3 bucket
+2005,financial,hacked
+2018,transport,hacked
+2015,healthcare,hacked
+2016,financial,hacked
+2013,energy,hacked
+2024,healthcare,hacked
+2009,financial,hacked
+2007,,
+2020,background check,unknown
+2023,gaming,web scraping
+2011,web,hacked
+2011,gaming,hacked
+2005,data aggregator,intentionally selling data
+2005,financial,lost / stolen media
+2011,financial,hacked
+2013,financial,poor security
+2020,information technology,hacked
+2019,various,compilation of multiple data breaches
+2014,healthcare,hacked
+2007,financial,inside job
+2008,financial,insider theft
+2016,telecoms,hacked
+2013,"healthcare, pharmacy",lost / stolen computer
+2024,web,hacked
+2015,pharmacy,hacked
+2021,hosting provider,hacked
+2007,broker/dealer,hacked by Latvian hackers
+2007,printing,inside job
+2008,financial,hacked
+2023,healthcare,misconfigured website
+2021,healthcare,poor security
+2024,electronics,brute force attack by a Dell partner
+2017,"consulting, accounting",poor security
+2019,financial,inside job
+2025,social network,third-party customer support services hacked
+2022,retail,hacked
+2024,entertainment,hacked with a trojan
+2014,restaurant,hacked
+2023,charity,poor security
+2019,web,hacked
+2012,web,hacked
+2013,web,hacked
+2005,retail,hacked
+2018,social network,hacked
+2013,tech,hacked
+2023,educational services,web scraping
+2018,restaurant,hacked
+2019,transport,hacked
+2014,e-commerce,hacked
+2010,"nonprofit, financial",lost / stolen media
+2011,healthcare,lost / stolen computer
+2009,services,hacked
+2019,tech,poor security
+2010,healthcare,lost / stolen media
+2012,healthcare,poor security
+2018,gaming,vulnerability
+2021,web,hacked
+2006,,
+2017,"financial, credit reporting",poor security
+2021,"healthcare, retail",hacked
+2013,web,hacked
+2023,computer services for charities,ransomware hacked
+2018,data broker,poor security
+2015,healthcare,hacked
+2020,finance,social engineering
+2015,telecoms,hacked
+2016,tech,lost / stolen computer
+2013,social network,accidentally published
+2018,social network,poor security
+2010,social network,data misuse
+2019,social network,poor security
+2019,social network,accidentally uploaded
+2019,social network,poor security
+2023,social network,unknown
+2019,retail,hacked
+2007,financial,inside job
+2023,financial,hacked by ALPHV
+2024,financial,ransomware attack
+2019,financial,poor security
+2020,information security,hacked
+2016,web,poor security / hacked
+2016,web,hacked
+2012,web,accidentally published
+2024,gaming,hacked (phishing)
+2012,web,hacked
+2007,retail,lost / stolen computer
+2010,web,hacked
+2008,financial,magnetic tape missing from storage facility
+2012,financial,hacked
+2014,web,hacked
+2023,sports,ransomware/hacked
+2018,social network,poor security
+2021,web,hacked
+2017,healthcare,hacked
+2008,energy,discs found in trash
+2016,web,hacked
+2008,retail,hacked
+2018,e-commerce,hacked
+2023,healthcare,hacked
+2009,healthcare,lost / stolen media
+2011,healthcare,lost / stolen media
+2009,financial,hacked
+2006,"tech, retail",lost / stolen media
+2014,hotel/casino,hacked
+2014,retail,hacked
+2011,automotives,unusual traffic
+2023,legal services,hacked by ALPHV
+2015,hotel/casino,hacked
+2022,energy,poor security
+2025,telecommunications,compromised credentials
+2022,retail,accidentally published
+2023,tech,hacked
+2023,gaming,hacked by Rhysida
+2020,social network,poor security
+2024,hosting provider,hacked / poor security
+2022,humanitarian,unknown
+2016,healthcare,inside job
+2012,financial,hacked
+2004,shopping,inside job
+2007,financial,lost / stolen media
+2014,financial,hacked
+2019,local search,unprotected api
+2024,web,ransomware hacking
+2006,telecoms,hacked
+2024,healthcare,accidentally published
+2025,Private early-years education provider,cyberattack
+2023,web,hacked
+2016,web,hacked
+2020,mobile carrier,hacked
+2014,"financial, credit bureau",inside job
+2013,tech,hacked
+2012,telecoms,hacked
+2014,tech,hacked
+2015,restaurant,hacked
+2015,tech,hacked
+2022,tech,poor security/hacked
+2023,financial,compromised credentials
+2020,publisher (magazine),unknown
+2019,healthcare,hacked
+2010,healthcare,lost / stolen media
+2023,social media/web,cyber infection/unauthorized access
+2012,web,accidentally published
+2013,web,hacked
+2023,telecommunications,hacked
+2014,web,hacked
+2014,hotel/casino,hacked
+2023,financial,hacked
+2018,hotel/casino,hacked
+2020,hotel/casino,poor security/inside job
+2023,media,hacked
+2012,financial,hacked
+2022,healthcare,hacked
+2015,healthcare,hacked
+2024,healthcare,ransomware attack
+2011,healthcare,lost / stolen media
+2019,hotel/casino,hacked
+2014,retail,hacked
+2019,tech,data exposed by misconfiguration
+2021,software,zero-day vulnerabilities
+2012,dating,accidentally published
+2006,financial,intentionally lost
+2019,tech,poor security
+2019,tech,poor security
+2016,,
+2019,telecommunications,misconfiguration/poor security
+2007,web,hacked
+2011,financial,lost / stolen media
+2022,food,ransomware hacked
+2014,web,poor security
+2018,genealogy,unknown
+2016,social network,poor security/account recovery
+2014,financial,hacked
+2024,data broker,hacked
+2015,retail,hacked
+2021,healthcare,hacked
+2014,retail,hacked
+2011,healthcare,lost / stolen media
+2009,tech,hacked
+2018,e-commerce,maliciously injected Javascript
+2010,healthcare,lost / stolen media
+2012,energy,inside job
+2014,transport,poor security
+2011,gaming,hacked
+2011,healthcare,lost / stolen media
+2013,gaming,hacked
+2020,gaming,hacked
+2016,media,hacked
+2020,financial,rogue contractor
+2023,telecoms,hacked
+2023,telecoms,hacked
+2026,telecoms,hacked
+2022,web,hacked
+2022,telecommunications,hacked
+2018,web,hacked
+2013,web,hacked
+2025,jewelry,hacked third party service
+2021,,
+2017,,
+2015,web,hacked
+2020,QR code payment,"improper setting, hacked"
+2024,outsourcing service,system deficiency
+2018,media,hacked
+2015,healthcare,hacked
+2025,transport,social engineering of a third-party platform
+2019,clinical laboratory,poor security
+2018,question & answer,hacked
+2020,e-commerce,"improper setting, hacked"
+2012,web,hacked
+2020,tech,misconfigured server
+2008,financial,hacked
+2018,social network,employee account compromise
+2021,social network,hacked
+2011,retail,hacked by Russian hackers
+2016,gaming,exposed test server
+2023,gaming,unknown
+2009,"web, gaming",hacked
+2024,tech,credential stuffing attack
+2018,"web, gaming",hacked
+2024,"web, gaming",compromised administrative account
+2016,hotel/casino,hacked
+2018,retail,hacked
+2015,financial,hacked
+2013,web,hacked
+2010,healthcare,hacked
+2011,gaming,hacked
+2023,tech,social engineering
+2020,e-commerce,hacked
+2018,healthcare,hacked
+2015,tech,poor security
+2020,phone accessories,poor security
+2013,social network,hacked
+2024,"tech, data storage",compromised credentials
+2020,network monitoring,hacked
+2011,gaming,hacked
+2011,web,hacked by LulzSec
+2014,media,hacked
+2011,gaming,hacked
+2010,healthcare,lost / stolen media
+2011,healthcare,hacked
+2011,healthcare,lost / stolen computer
+2024,social network,misconfigured API
+2014,retail,hacked
+2008,restaurant,lost / stolen computer
+2015,hotel/casino,hacked
+2011,gaming,hacked
+2019,e-commerce,hacked
+2011,military,hacked
+2014,retail,hacked
+2011,healthcare,lost / stolen computer
+2016,e-commerce,hacked
+2015,telecom,hacked
+2024,telecom,compromised credentials
+2017,web,hacked
+2013,retail,hacked
+2016,web,hacked
+2007,financial,hacked
+2012,financial,hacked
+2013,telecoms,accidentally published
+2023,transport,inside job
+2020,market analysis,poor security
+2018,ticket distribution,hacked
+2018,ticket distribution,maliciously modified Javascript
+2024,ticket distribution,hacked third party service
+2023,hosting provider,misconfigured web server
+2011,web,hacked
+2020,social network,poor security
+2007,retail,hacked
+2006,telecoms,lost / stolen media
+2021,telecom,hacked
+2023,telecom,hacked
+2020,e-commerce,hacked
+2024,tech,misconfigured API
+2010,healthcare,lost / stolen media
+2019,telephone directory,unknown
+2014,hotel/casino,hacked
+2013,web,hacked
+2022,tech,voice phishing
+2022,tech,SMS phishing
+2024,tech,unsecured API
+2015,tech,hacked
+2021,tech,hacked/misconfiguration
+2013,social network,hacked
+2018,tech,poor security
+2014,transport,poor security
+2017,transport,hacked
+2022,transport,hacked
+2013,gaming,hacked
+2013,tech,hacked
+2015,healthcare,hacked
+2023,transport,stolen credentials
+2018,consumer goods,hacked
+2014,logistics,hacked
+2020,healthcare,hacked
+2019,online marketing,poor security
+2019,online marketing,poor security
+2016,telecoms,hacked
+2020,online marketing,publicly accessible AWS server
+2020,telecoms,accidentally exposed
+2013,telecoms,inside job
+2015,retail,hacked
+2015,retail,hacked
+2011,media,hacked
+2020,web,hacked
+2020,retail,hacked
+2016,web,hacked
+2023,healthcare,ransomware hacked
+2015,restaurant,hacked
+2019,financial,hacked
+2025,social network,web scraping
+2019,arts group,poor security
+2018,web services,vulnerabilities in plugins
+2011,web,hacked
+2015,web,social engineering
+2013,web,hacked
+2014,web,hacked
+2013,"tech, web",hacked
+2012,web,hacked
+2020,social network,poor security
+2023,restaurant,ransomware attack
+2012,e-commerce,hacked
+2019,social network,hacked
+2026,security,hacked
