@@ -129,6 +129,15 @@ class Comparison:
         data = self.table.loc[YEARS, cols].astype(float)
         return (data / data.loc[base_year] * 100).round(0)
 
+    # ---------------------------------------------------------- forecast
+    FORECAST_SERIES = ["AI Adoption %", "News Cybercrime Share %", "AI in Cyber News %",
+                       "HHS Hacking Share %", "HHS Hacking Breaches", "IC3 Complaints", "IC3 Losses (B$)"]
+
+    def forecast(self):
+        """scikit-learn LinearRegression forecast for 2026-2028 (see forecast.py)."""
+        from forecast import forecast_table
+        return forecast_table(self.table, self.FORECAST_SERIES)
+
     # ------------------------------------------------------ correlations
     def correlation_matrix(self):
         cols = ["AI Adoption %", "AI in Cyber News %", "News Cybercrime Share %",

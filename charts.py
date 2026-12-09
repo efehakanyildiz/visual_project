@@ -336,9 +336,15 @@ def ai_percentages(ax, comp):
               ("AI in Cyber News %", "Cybercrime news mentioning AI", "-.", 2)]
     colors = {"AI Adoption %": "#8e5ad7", "GenAI Adoption %": "#b07cc6", "HHS Hacking Share %": "#e4572e",
               "News Cybercrime Share %": "#2a6fdb", "AI in Cyber News %": "#c39bd3"}
+    preds, _ = comp.forecast()
     for col, label, ls, lw in series:
         s_ = t[col].dropna()
         ax.plot(s_.index, s_.values, linestyle=ls, linewidth=lw, marker="o", color=colors[col], label=label)
+        if col in preds.columns:                       # ML forecast 2026-2028 as a dashed line
+            ax.plot([2025] + list(preds.index), [s_.iloc[-1]] + list(preds[col]), linestyle="--",
+                    linewidth=1.5, color=colors[col], alpha=0.7)
+            ax.annotate(f"{preds[col].iloc[-1]:.1f}%", (2028, preds[col].iloc[-1]), textcoords="offset points",
+                        xytext=(6, 0), fontsize=7, color=colors[col])
         ax.annotate(f"{s_.iloc[0]:.1f}%", (s_.index[0], s_.iloc[0]), textcoords="offset points",
                     xytext=(-8, 6), ha="right", fontsize=7, color=colors[col])
         ax.annotate(f"{s_.iloc[-1]:.1f}%", (s_.index[-1], s_.iloc[-1]), textcoords="offset points",
@@ -346,8 +352,10 @@ def ai_percentages(ax, comp):
     ax.axvline(2022.9, color="black", linestyle=":", linewidth=1)
     ax.text(2022.95, 96, "ChatGPT launch", fontsize=8)
     ax.set_ylim(0, 100)
-    ax.set_xlim(2019.6, 2025.6)
-    ax.set_title("AI and Cybercrime as Real Percentages (2020-2025)")
+    ax.axvspan(2025.5, 2028.6, color="gray", alpha=0.08)
+    ax.text(2026.9, 3, "ML forecast (dashed)", fontsize=8, ha="center", color="gray")
+    ax.set_xlim(2019.6, 2028.9)
+    ax.set_title("AI and Cybercrime as Real Percentages (2020-2025) + Forecast to 2028")
     ax.set_xlabel("Year")
     _year_axis(ax)
     ax.set_ylabel("%")
@@ -471,7 +479,35 @@ def ai_levels_vs_changes(ax, comp):
     ax.legend(fontsize=8)
 
 
+def ai_forecast(ax, comp):
+    """Actual 2020-2025 (solid) and scikit-learn LinearRegression forecast 2026-2028 (dashed)."""
+    preds, quality = comp.forecast()
+    t = comp.table.loc[2020:2025]
+    cols = ["HHS Hacking Breaches", "IC3 Complaints", "IC3 Losses (B$)"]
+    for col in cols:
+        base = t[col].iloc[0]
+        actual = t[col] / base * 100
+        future = preds[col] / base * 100
+        color = SERIES_COLORS[col]
+        ax.plot(actual.index, actual.values, marker="o", linewidth=2.2, color=color,
+                label=f"{col}  (R2 = {quality.loc[col, 'R2 (fit 2020-2025)']:.2f})")
+        ax.plot([2025] + list(future.index), [actual.iloc[-1]] + list(future.values), linestyle="--",
+                marker="o", markerfacecolor="white", linewidth=2, color=color)
+        ax.annotate(f"{future.iloc[-1]:.0f}", (2028, future.iloc[-1]), textcoords="offset points",
+                    xytext=(6, 0), fontsize=8, color=color)
+    ax.axvspan(2025.5, 2028.5, color="gray", alpha=0.08)
+    ax.text(2027, ax.get_ylim()[1] * 0.95, "forecast (Linear Regression)", ha="center", fontsize=8, color="gray")
+    ax.axhline(100, color="gray", linestyle=":", linewidth=0.8)
+    ax.set_title("Forecast 2026-2028 with scikit-learn (index, 2020 = 100)")
+    ax.set_xlabel("Year")
+    _year_axis(ax)
+    ax.set_ylabel("Index (2020 = 100)")
+    ax.legend(fontsize=7, loc="upper left")
+    ax.grid(alpha=0.3)
+
+
 AI_CHARTS = {
+    "Forecast 2026-2028 (scikit-learn)": ai_forecast,
     "AI and Cybercrime as Real Percentages": ai_percentages,
     "Trend Shapes (each series scaled 0-100)": ai_trend_shapes,
     "AI Behind Every Series (4 panels)": ai_small_multiples,

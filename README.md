@@ -166,6 +166,23 @@ Her panelde arka plandaki mor alan yapay zekâ kullanımı (sağ eksen, %), çiz
 | FBI IC3 şikayetleri | +0,84 | +0,11 |
 | FBI IC3 maddi kayıplar | **+0,90** | +0,46 |
 
+### 🔮 2026–2028 tahmini (scikit-learn)
+
+![Tahmin](docs/chart_ai_forecast.png)
+
+`forecast.py`, scikit-learn'ün **LinearRegression** modeliyle her seri için 2020–2025 verisine bir trend çizgisi uydurur (`değer = a × yıl + b`) ve 2026–2028'i tahmin eder. Grafiklerde tahminler **kesikli çizgi** ile gösterilir.
+
+| Tahmin | 2025 (gerçek) | 2026 | 2027 | 2028 | R² |
+|---|---:|---:|---:|---:|---:|
+| Yapay zekâ kullanımı (%) | 88,0 | 88,9 | 96,4 | 100,0* | 0,75 |
+| Siber suç haberlerinde AI (%) | 4,6 | 4,9 | 5,8 | 6,7 | 0,90 |
+| HHS ihlallerinde hacking payı (%) | 80,8 | 86,3 | 88,6 | 90,9 | 0,73 |
+| HHS hacking ihlali (adet) | 654 | 696 | 731 | 766 | 0,91 |
+| FBI IC3 şikayeti | 1.008.597 | 984.774 | 1.019.059 | 1.053.344 | 0,67 |
+| FBI IC3 maddi kayıp (milyar $) | 20,9 | 23,4 | 26,6 | **29,9** | 0,99 |
+
+\* Yüzdeler en fazla %100 olabileceği için sınırlandı. R², çizginin geçmiş veriye ne kadar uyduğunu gösterir (1 = mükemmel). **Uyarı:** Model yalnızca 6 yıllık veriyle eğitildi ve trendin aynen süreceğini varsayar; sonuçlar kaba bir tahmindir. Haberlerdeki siber suç payı için uyum zayıftır (R² = 0,19), bu yüzden o tahmin güvenilir değildir.
+
 ### 🧾 Korelasyon ≠ Nedensellik
 
 ![Seviye vs değişim](docs/chart_ai_levels_changes.png)
@@ -189,7 +206,7 @@ Ham yıllık değerlerdeki yüksek korelasyon (ort. **+0,82**) büyük ölçüde
 | **Charts** | 8 HHS grafiği |
 | **News Sites** | 10 sitenin analizi: site bazında yığılmış grafik, 2020→2025 değişim, ısı haritası, siber suç payı; **"Update news from web"** |
 | **Source Comparison** | Haber vs HHS vs IC3, HHS vs IC3 (2010–2025), IC3 2000–2025, korelasyon matrisi |
-| **AI & Cybercrime** | 6 iç içe grafik + otomatik bulgular: gerçek yüzdeler, trend şekilleri (0–100), 4 panel, 2020→2025 yolu, haberlerin içinde AI, seviye vs değişim |
+| **AI & Cybercrime** | 7 grafik + otomatik bulgular: 2026–2028 tahmini (scikit-learn), gerçek yüzdeler (kesikli tahminli), trend şekilleri (0–100), 4 panel, 2020→2025 yolu, haberlerin içinde AI, seviye vs değişim |
 | **Headlines** | Çekilen siber suç / AI başlıkları; site, yıl, tür filtresi ve Regex arama (`scraper.py` çalıştırıldıktan sonra) |
 
 | Dashboard | Haber siteleri |
@@ -208,8 +225,9 @@ Ham yıllık değerlerdeki yüksek korelasyon (ort. **+0,82**) büyük ölçüde
 | **File I/O & Excel** | CSV okuma/yazma, iki HHS dosyasını birleştirme (`prepare_hhs.py`), `openpyxl` ile çok sayfalı Excel raporları |
 | **Pandas** | Temizleme, tarih dönüşümleri, filtre maskeleri, `groupby`, `crosstab`, `pd.cut`, yıllık birleşik tablo |
 | **NumPy** | Medyan/persentil, log10 dönüşümü, `corrcoef` korelasyon, `diff` ile trend çıkarma, `polyfit` regresyon, büyüme oranı |
-| **Matplotlib** | 22 grafik, `FigureCanvasTkAgg` ile Tkinter'a gömülü (`charts.py`) |
+| **Matplotlib** | 23 grafik, `FigureCanvasTkAgg` ile Tkinter'a gömülü (`charts.py`) |
 | **Web Scraping / BeautifulSoup** | 10 haber sitesinin 2020–2025 makale listeleri `requests` ile indirilir, HTML başlıklar **BeautifulSoup** ile ayrıştırılır (`scraper.py`); arayüzde arka plan thread'i ile |
+| **scikit-learn** | `forecast.py` – LinearRegression ile 2026–2028 tahmini, `r2_score` ile model uyumu |
 | **Regex** | Siber suç / yapay zekâ başlıklarını sınıflandırma, ihlal türlerini gruplama, çok değerli hücreleri ayırma, kullanıcı Regex aramaları |
 
 ---
@@ -224,6 +242,7 @@ visual_project/
 ├── charts.py             # Tüm Matplotlib grafikleri
 ├── scraper.py            # BeautifulSoup ile web scraping
 ├── prepare_hhs.py        # Ham HHS dosyalarını birleştirip data/hhs_breaches.csv üretir
+├── forecast.py           # scikit-learn ile 2026–2028 tahmini (Colab'da tek başına da çalışır)
 ├── requirements.txt
 ├── data/
 │   ├── hhs_breaches.csv          # Temizlenmiş HHS verisi (8.087 ihlal)

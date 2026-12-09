@@ -298,7 +298,10 @@ class CyberGuardApp(tk.Tk):
                    comp.percent_table().to_string(na_rep="-") + "\n\nGROWTH INDEX (2020 = 100)\n\n" +
                    comp.growth_table().to_string() +
                    "\n\nTREND SHAPES (0 = lowest year, 100 = highest year of each series)\n\n" +
-                   comp.scaled_table().to_string() + "\n\nRAW VALUES\n\n" +
+                   comp.scaled_table().to_string() +
+                   "\n\nML FORECAST 2026-2028 (scikit-learn LinearRegression, trained on 2020-2025)\n\n" +
+                   comp.forecast()[0].to_string() + "\n\n" + comp.forecast()[1].to_string() +
+                   "\n\nRAW VALUES\n\n" +
                    comp.table.loc[2020:2025, ["AI Adoption %", "GenAI Adoption %", "AI in Cyber News %",
                                               "News Cybercrime Share %", "HHS Hacking Breaches",
                                               "IC3 Losses (B$)"]].to_string(na_rep="-"))
@@ -530,6 +533,7 @@ class CyberGuardApp(tk.Tk):
             comp.percent_table().to_excel(writer, sheet_name="Percentages")
             comp.growth_table().to_excel(writer, sheet_name="Growth Index 2020=100")
             comp.scaled_table().to_excel(writer, sheet_name="Trend Shapes 0-100")
+            comp.forecast()[0].to_excel(writer, sheet_name="Forecast 2026-2028")
         self.status_var.set(f"Comparison exported: {path}")
         messagebox.showinfo("Exported", f"Comparison workbook saved to:\n{path}")
 
